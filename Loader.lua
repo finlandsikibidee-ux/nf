@@ -29,6 +29,9 @@ if body:sub(1, 1) == "<" then
     return
 end
 
+-- tell the hub where it came from, so its Auto Run tab can re-fetch it
+getgenv().NongfinlandSource = SRC
+
 local chunk, err = loadstring(body, "Nongfinland")
 if not chunk then
     warn("[Nongfinland] loader: compile error -> " .. tostring(err))
