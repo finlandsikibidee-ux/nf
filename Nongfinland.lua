@@ -177,7 +177,7 @@ sg.Name = "Nongfinland"
 sg.ResetOnSpawn = false
 sg.IgnoreGuiInset = true
 sg.DisplayOrder = 999
-sg.ZIndexBehavior = Enum.ZIndexBehavior.Global
+sg.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
 if syn and type(syn.protect_gui) == "function" then
     pcall(syn.protect_gui, sg)
