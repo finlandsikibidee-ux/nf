@@ -1,40 +1,78 @@
 --[[
-    Nongfinland — Loader
+    Nongfinland — Multi-Game Loader
 
-    1) Upload Nongfinland.lua somewhere public (GitHub repo / gist / pastebin raw).
-    2) Put the RAW url into SRC below.
-    3) In the executor run:
+    1) Upload this folder structure to your public GitHub repo (finlandsikibidee-ux/nf):
+         Loader.lua
+         games/Saimai.lua
+         games/SnipeForAnimals.lua
+    2) In your executor, always run this single command:
 
-         loadstring(game:HttpGet("https://raw.githubusercontent.com/<you>/<repo>/main/Loader.lua"))()
+         loadstring(game:HttpGet("https://raw.githubusercontent.com/finlandsikibidee-ux/nf/main/Loader.lua"))()
 
-    Raw URL shapes:
-      GitHub repo : https://raw.githubusercontent.com/<user>/<repo>/<branch>/<path>
-      GitHub gist : https://gist.githubusercontent.com/<user>/<gistid>/raw/<file>
+    The loader scans game.PlaceId / game.GameId and loads ONLY the matching game's script.
 ]]
 
-local SRC = "https://raw.githubusercontent.com/finlandsikibidee-ux/nf/main/Nongfinland.lua"
+local BASE_URL   = "https://raw.githubusercontent.com/finlandsikibidee-ux/nf/main/"
+local LOADER_URL = BASE_URL .. "Loader.lua"
 
-local ok, body = pcall(function()
-    return game:HttpGet(SRC, true)
-end)
+local ROUTES = {
+    places = {
+        [94073499984480]  = { name = "Saimai Town",       file = "games/Saimai.lua" },
+        [134649509355224] = { name = "Snipe For Animals", file = "games/SnipeForAnimals.lua" },
+    },
+    games = {
+        [10780708770] = { name = "Saimai Town",       file = "games/Saimai.lua" },
+        [10776692342] = { name = "Snipe For Animals", file = "games/SnipeForAnimals.lua" },
+    },
+}
 
-if not ok or type(body) ~= "string" or #body < 64 then
-    warn("[Nongfinland] loader: fetch failed -> " .. tostring(body))
+local route = ROUTES.places[game.PlaceId] or ROUTES.games[game.GameId]
+if not route then
+    local msg = string.format(
+        "Unsupported map (PlaceId: %d | GameId: %d)",
+        game.PlaceId,
+        game.GameId
+    )
+    warn("[Nongfinland] " .. msg)
+    pcall(function()
+        game:GetService("StarterGui"):SetCore("SendNotification", {
+            Title = "Nongfinland",
+            Text = msg,
+            Duration = 8,
+        })
+    end)
     return
 end
 
--- a 404 page / repo login wall comes back as HTML, not Lua
-if body:sub(1, 1) == "<" then
-    warn("[Nongfinland] loader: got HTML instead of Lua. Check the raw URL and that the repo is public.")
+local targetUrl = BASE_URL .. route.file
+local body, lastErr
+
+for attempt = 1, 3 do
+    local ok, res = pcall(function()
+        return game:HttpGet(targetUrl, true)
+    end)
+    if ok and type(res) == "string" and #res >= 64 and res:sub(1, 1) ~= "<" then
+        body = res
+        break
+    end
+    lastErr = res
+    if attempt < 3 then
+        task.wait(0.5)
+    end
+end
+
+if not body then
+    warn("[Nongfinland] loader: fetch failed for " .. route.name .. " -> " .. tostring(lastErr))
     return
 end
 
--- tell the hub where it came from, so its Auto Run tab can re-fetch it
-getgenv().NongfinlandSource = SRC
+-- Expose loader URL so each game's per-map Auto Run re-enters Loader.lua
+getgenv().NongfinlandLoaderUrl = LOADER_URL
+getgenv().NongfinlandSource    = targetUrl
 
-local chunk, err = loadstring(body, "Nongfinland")
+local chunk, compileErr = loadstring(body, "Nongfinland_" .. route.name)
 if not chunk then
-    warn("[Nongfinland] loader: compile error -> " .. tostring(err))
+    warn("[Nongfinland] loader: compile error -> " .. tostring(compileErr))
     return
 end
 
@@ -44,4 +82,4 @@ if not ran then
     return
 end
 
-print("[Nongfinland] loaded from " .. SRC)
+print("[Nongfinland] loaded " .. route.name .. " from " .. targetUrl)
