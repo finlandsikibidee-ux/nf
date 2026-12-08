@@ -5,7 +5,6 @@
          Loader.lua
          Saimai.lua
          ThaiLettersBattle.lua
-         NativeSoutherner.lua
     2) In your executor, always run this single command:
 
          loadstring(game:HttpGet("https://raw.githubusercontent.com/finlandsikibidee-ux/nf/main/Loader.lua"))()
@@ -20,12 +19,10 @@ local ROUTES = {
     places = {
         [94073499984480]  = { name = "Saimai Town",         file = "Saimai.lua" },
         [126700219837221] = { name = "Thai Letters Battle", file = "ThaiLettersBattle.lua" },
-        [129481103505596] = { name = "Native Southerner",   file = "NativeSoutherner.lua" },
     },
     games = {
         [10780708770] = { name = "Saimai Town",         file = "Saimai.lua" },
         [10773082965] = { name = "Thai Letters Battle", file = "ThaiLettersBattle.lua" },
-        [10775400864] = { name = "Native Southerner",   file = "NativeSoutherner.lua" },
     },
 }
 
