@@ -1,10 +1,10 @@
 --[[
     Nongfinland — Multi-Game Loader
 
-    1) Upload this folder structure to your public GitHub repo (finlandsikibidee-ux/nf):
+    1) Upload these files to the root of your public GitHub repo (finlandsikibidee-ux/nf):
          Loader.lua
-         games/Saimai.lua
-         games/SnipeForAnimals.lua
+         Saimai.lua
+         SnipeForAnimals.lua
     2) In your executor, always run this single command:
 
          loadstring(game:HttpGet("https://raw.githubusercontent.com/finlandsikibidee-ux/nf/main/Loader.lua"))()
