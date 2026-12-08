@@ -43,7 +43,7 @@ if not route then
     return
 end
 
-local targetUrl = BASE_URL .. route.file
+local targetUrl = BASE_URL .. route.file .. "?t=" .. tostring(os.time())
 local body, lastErr
 
 for attempt = 1, 3 do

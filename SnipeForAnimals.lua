@@ -59,17 +59,27 @@ local R = {
 }
 
 local Shared = RS:FindFirstChild("Shared")
-local function safeRequire(name)
-    if not Shared then return nil end
-    local mod = Shared:FindFirstChild(name)
-    if not mod then return nil end
-    local ok, res = pcall(require, mod)
-    return ok and res or nil
-end
+local ScopeReach, HerdMod, GunShop = nil, nil, nil
 
-local ScopeReach = safeRequire("ScopeReach")
-local HerdMod    = safeRequire("Herd")
-local GunShop    = safeRequire("GunShop")
+-- Load optional game modules asynchronously AFTER GUI creation so executor require() never blocks boot
+local function loadSharedModulesAsync()
+    if not Shared then return end
+    for _, entry in ipairs({
+        { "ScopeReach", function(m) ScopeReach = m end },
+        { "Herd",       function(m) HerdMod = m end },
+        { "GunShop",    function(m) GunShop = m end },
+    }) do
+        task.spawn(function()
+            local mod = Shared:FindFirstChild(entry[1])
+            if mod and mod:IsA("ModuleScript") then
+                local ok, res = pcall(require, mod)
+                if ok and type(res) == "table" then
+                    entry[2](res)
+                end
+            end
+        end)
+    end
+end
 
 local DEFAULT_URL = "https://raw.githubusercontent.com/finlandsikibidee-ux/nf/main/Loader.lua"
 local SELF_URL    = getgenv().NongfinlandLoaderUrl or DEFAULT_URL
@@ -1216,33 +1226,42 @@ local function pickBestHerdAnimal()
 end
 
 local function buyAndEquipBestGun()
-    if not (GunShop and GunShop.Guns and R.GunShopBuy and R.GunShopEquip) then return end
+    if not (R.GunShopBuy and R.GunShopEquip) then return end
     local money = tonumber(LP:GetAttribute("Money")) or 0
-    local owned = {}
-    if type(GunShop.owned) == "function" then
-        local ok, res = pcall(GunShop.owned, LP)
-        if ok and type(res) == "table" then owned = res end
-    end
-    local currentGun = LP:GetAttribute("GunId")
+    local currentGun = tonumber(LP:GetAttribute("GunId")) or 1
 
-    local bestOwnedId = currentGun or 1
-    for _, g in ipairs(GunShop.Guns) do
-        local id = g[1]
-        local price = g[4]
-        if type(GunShop.price) == "function" then
-            local ok, p = pcall(GunShop.price, LP, { Id = id, Price = price })
-            if ok and type(p) == "number" then price = p end
+    if GunShop and GunShop.Guns then
+        local owned = {}
+        if type(GunShop.owned) == "function" then
+            local ok, res = pcall(GunShop.owned, LP)
+            if ok and type(res) == "table" then owned = res end
         end
-        if owned[id] then
-            if id > bestOwnedId then bestOwnedId = id end
-        elseif type(price) == "number" and money >= price then
+
+        local bestOwnedId = currentGun
+        for _, g in ipairs(GunShop.Guns) do
+            local id = g[1]
+            local price = g[4]
+            if type(GunShop.price) == "function" then
+                local ok, p = pcall(GunShop.price, LP, { Id = id, Price = price })
+                if ok and type(p) == "number" then price = p end
+            end
+            if owned[id] then
+                if id > bestOwnedId then bestOwnedId = id end
+            elseif type(price) == "number" and money >= price then
+                pcall(function() R.GunShopBuy:FireServer(id) end)
+                if id > bestOwnedId then bestOwnedId = id end
+            end
+        end
+
+        if bestOwnedId and bestOwnedId ~= currentGun then
+            pcall(function() R.GunShopEquip:FireServer(bestOwnedId) end)
+        end
+    else
+        -- Fallback when executor cannot require(GunShop): try buying/equipping next gun IDs cleanly
+        for id = currentGun + 1, math.min(currentGun + 3, 25) do
             pcall(function() R.GunShopBuy:FireServer(id) end)
-            if id > bestOwnedId then bestOwnedId = id end
+            pcall(function() R.GunShopEquip:FireServer(id) end)
         end
-    end
-
-    if bestOwnedId and bestOwnedId ~= currentGun then
-        pcall(function() R.GunShopEquip:FireServer(bestOwnedId) end)
     end
 end
 
@@ -1805,3 +1824,4 @@ end
 selectTab(tabSnipe)
 notify("Nongfinland | Snipe For Animals loaded")
 print("[Nongfinland] Snipe For Animals loaded | HerdShoot=" .. tostring(R.HerdShoot ~= nil))
+loadSharedModulesAsync()
