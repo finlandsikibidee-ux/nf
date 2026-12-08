@@ -4,7 +4,7 @@
     1) Upload these files to the root of your public GitHub repo (finlandsikibidee-ux/nf):
          Loader.lua
          Saimai.lua
-         SnipeForAnimals.lua
+         ThaiLettersBattle.lua
     2) In your executor, always run this single command:
 
          loadstring(game:HttpGet("https://raw.githubusercontent.com/finlandsikibidee-ux/nf/main/Loader.lua"))()
@@ -17,12 +17,12 @@ local LOADER_URL = BASE_URL .. "Loader.lua"
 
 local ROUTES = {
     places = {
-        [94073499984480]  = { name = "Saimai Town",       file = "Saimai.lua" },
-        [134649509355224] = { name = "Snipe For Animals", file = "SnipeForAnimals.lua" },
+        [94073499984480]  = { name = "Saimai Town",         file = "Saimai.lua" },
+        [126700219837221] = { name = "Thai Letters Battle", file = "ThaiLettersBattle.lua" },
     },
     games = {
-        [10780708770] = { name = "Saimai Town",       file = "Saimai.lua" },
-        [10776692342] = { name = "Snipe For Animals", file = "SnipeForAnimals.lua" },
+        [10780708770] = { name = "Saimai Town",         file = "Saimai.lua" },
+        [10773082965] = { name = "Thai Letters Battle", file = "ThaiLettersBattle.lua" },
     },
 }
 
