@@ -17,22 +17,16 @@ local LOADER_URL = BASE_URL .. "Loader.lua"
 
 local ROUTES = {
     places = {
-        [94073499984480]  = { name = "Saimai Town",       file = "games/Saimai.lua" },
-        [134649509355224] = { name = "Snipe For Animals", file = "games/SnipeForAnimals.lua" },
+        [94073499984480]  = { name = "Saimai Town",       file = "Saimai.lua" },
+        [134649509355224] = { name = "Snipe For Animals", file = "SnipeForAnimals.lua" },
     },
     games = {
-        [10780708770] = { name = "Saimai Town",       file = "games/Saimai.lua" },
-        [10776692342] = { name = "Snipe For Animals", file = "games/SnipeForAnimals.lua" },
+        [10780708770] = { name = "Saimai Town",       file = "Saimai.lua" },
+        [10776692342] = { name = "Snipe For Animals", file = "SnipeForAnimals.lua" },
     },
 }
 
-local route = ROUTES.places[game.PlaceId] or ROUTES.games[game.GameId]
-if not route then
-    local msg = string.format(
-        "Unsupported map (PlaceId: %d | GameId: %d)",
-        game.PlaceId,
-        game.GameId
-    )
+local function toast(msg)
     warn("[Nongfinland] " .. msg)
     pcall(function()
         game:GetService("StarterGui"):SetCore("SendNotification", {
@@ -41,6 +35,11 @@ if not route then
             Duration = 8,
         })
     end)
+end
+
+local route = ROUTES.places[game.PlaceId] or ROUTES.games[game.GameId]
+if not route then
+    toast(string.format("Unsupported map (PlaceId: %d | GameId: %d)", game.PlaceId, game.GameId))
     return
 end
 
@@ -62,7 +61,7 @@ for attempt = 1, 3 do
 end
 
 if not body then
-    warn("[Nongfinland] loader: fetch failed for " .. route.name .. " -> " .. tostring(lastErr))
+    toast("Fetch failed: " .. route.file .. " (" .. tostring(lastErr) .. ")")
     return
 end
 
@@ -72,13 +71,13 @@ getgenv().NongfinlandSource    = targetUrl
 
 local chunk, compileErr = loadstring(body, "Nongfinland_" .. route.name)
 if not chunk then
-    warn("[Nongfinland] loader: compile error -> " .. tostring(compileErr))
+    toast("Compile error: " .. tostring(compileErr))
     return
 end
 
 local ran, runErr = pcall(chunk)
 if not ran then
-    warn("[Nongfinland] loader: runtime error -> " .. tostring(runErr))
+    toast("Runtime error: " .. tostring(runErr))
     return
 end
 
