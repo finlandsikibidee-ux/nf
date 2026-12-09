@@ -6,6 +6,7 @@
          Saimai.lua
          ThaiLettersBattle.lua
          UntitledBoxingGame.lua
+         AnimePixelLegends.lua
     2) In your executor, always run this single command:
 
          loadstring(game:HttpGet("https://raw.githubusercontent.com/finlandsikibidee-ux/nf/main/Loader.lua"))()
@@ -21,11 +22,13 @@ local ROUTES = {
         [94073499984480]  = { name = "Saimai Town",           file = "Saimai.lua" },
         [126700219837221] = { name = "Thai Letters Battle",   file = "ThaiLettersBattle.lua" },
         [13621938427]     = { name = "Untitled Boxing Game",  file = "UntitledBoxingGame.lua" },
+        [127888232241302] = { name = "Anime Pixel Legends",   file = "AnimePixelLegends.lua" },
     },
     games = {
         [10780708770] = { name = "Saimai Town",          file = "Saimai.lua" },
         [10773082965] = { name = "Thai Letters Battle",  file = "ThaiLettersBattle.lua" },
         [4730278139]  = { name = "Untitled Boxing Game", file = "UntitledBoxingGame.lua" },
+        [10774764208] = { name = "Anime Pixel Legends",  file = "AnimePixelLegends.lua" },
     },
 }
 
