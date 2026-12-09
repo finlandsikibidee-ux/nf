@@ -36,10 +36,11 @@ local function safeRun()
     -- 1. VERIFIED GAME MODULES & REMOTE RESOLVER
     -------------------------------------------------------------------------
     local G = {
-        Net = nil,
+        RemotesFolder = nil,
         Clock = nil,
         UI = nil,
         Field = nil,
+        DirectData = nil,
         Defs = nil,
         Meta = nil,
         Equip = nil,
@@ -54,9 +55,12 @@ local function safeRun()
         Pets = nil,
         TokenShop = nil,
         OrigClockSet = nil,
-        OrigDesignSpeed = 1,
         DesignSpeed = 1,
+        ModulesReady = false,
+        HookMode = "LOADING",
     }
+
+    local S_CachedData = nil
 
     local function reqSafe(parent, name)
         if not parent then return nil end
@@ -67,54 +71,28 @@ local function safeRun()
         return nil
     end
 
-    local Shared = ReplicatedStorage:WaitForChild("Shared", 10)
-    local Client = ReplicatedStorage:WaitForChild("Client", 10)
-    local RemotesFolder = ReplicatedStorage:WaitForChild("Remotes", 10)
-
-    G.Net = reqSafe(Shared, "Net")
-    G.Clock = reqSafe(Client, "Clock")
-    G.UI = reqSafe(Client, "UI")
-    G.Field = reqSafe(Client, "Field")
-    G.Defs = reqSafe(Shared, "Defs")
-    G.Meta = reqSafe(Shared, "Meta")
-    G.Equip = reqSafe(Shared, "Equip")
-    G.Story = reqSafe(Shared, "Story")
-    G.Raid = reqSafe(Shared, "Raid")
-    G.BossRush = reqSafe(Shared, "BossRush")
-    G.ElemRush = reqSafe(Shared, "ElemRush")
-    G.Crests = reqSafe(Shared, "Crests")
-    G.SkillTree = reqSafe(Shared, "SkillTree")
-    G.Bond = reqSafe(Shared, "Bond")
-    G.Ramen = reqSafe(Shared, "Ramen")
-    G.Pets = reqSafe(Shared, "Pets")
-    G.TokenShop = reqSafe(Shared, "TokenShop")
-
-    if G.Defs and tonumber(G.Defs.DesignSpeed) and G.Defs.DesignSpeed > 0 then
-        G.DesignSpeed = G.Defs.DesignSpeed
-    end
-    if G.Clock and type(G.Clock.set) == "function" then
-        G.OrigClockSet = G.Clock.set
+    local function getRemotesFolder()
+        if G.RemotesFolder and G.RemotesFolder.Parent then
+            return G.RemotesFolder
+        end
+        G.RemotesFolder = ReplicatedStorage:FindFirstChild("Remotes")
+        return G.RemotesFolder
     end
 
+    -- Pure non-blocking remote resolver (never calls Shared.Net WaitForChild)
     local function getRemote(name, kind)
-        if G.Net then
-            if kind == "Event" and type(G.Net.Event) == "function" then
-                local ok, r = pcall(G.Net.Event, name)
-                if ok and r then return r end
-            elseif kind == "Func" and type(G.Net.Func) == "function" then
-                local ok, r = pcall(G.Net.Func, name)
-                if ok and r then return r end
-            end
-        end
-        if RemotesFolder then
-            return RemotesFolder:FindFirstChild(name)
-        end
-        return nil
+        local folder = getRemotesFolder()
+        if not folder then return nil end
+        local r = folder:FindFirstChild(name)
+        if not r then return nil end
+        if kind == "Event" and not r:IsA("RemoteEvent") then return nil end
+        if kind == "Func" and not r:IsA("RemoteFunction") then return nil end
+        return r
     end
 
     local function fireEv(name, ...)
         local r = getRemote(name, "Event")
-        if r and r:IsA("RemoteEvent") then
+        if r then
             return pcall(r.FireServer, r, ...)
         end
         return false
@@ -122,7 +100,7 @@ local function safeRun()
 
     local function callFn(name, ...)
         local r = getRemote(name, "Func")
-        if r and r:IsA("RemoteFunction") then
+        if r then
             return pcall(r.InvokeServer, r, ...)
         end
         return false, nil
@@ -131,7 +109,16 @@ local function safeRun()
     local function getData()
         if G.UI and type(G.UI.data) == "function" then
             local ok, d = pcall(G.UI.data)
-            if ok and type(d) == "table" then return d end
+            if ok and type(d) == "table" and (d.gems ~= nil or d.owned ~= nil or d.team ~= nil) then
+                S_CachedData = d
+                return d
+            end
+        end
+        if type(G.DirectData) == "table" and (G.DirectData.gems ~= nil or G.DirectData.owned ~= nil) then
+            return G.DirectData
+        end
+        if type(S_CachedData) == "table" then
+            return S_CachedData
         end
         return nil
     end
@@ -733,16 +720,13 @@ local function safeRun()
         ZIndex = 16,
     }, navRail)
 
-    local navScroll = newInst("ScrollingFrame", {
+    local navScroll = newInst("Frame", {
         Size = UDim2.new(1, -12, 1, -16),
         Position = UDim2.fromOffset(6, 10),
         BackgroundTransparency = 1,
-        ScrollBarThickness = 0,
-        CanvasSize = UDim2.new(0, 0, 0, 0),
-        AutomaticCanvasSize = Enum.AutomaticSize.Y,
         ZIndex = 16,
     }, navRail)
-    newInst("UIListLayout", {Padding = UDim.new(0, 6)}, navScroll)
+    newInst("UIListLayout", {Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder}, navScroll)
 
     -- Active sliding indicator bar
     local activeBar = newInst("Frame", {
@@ -967,13 +951,17 @@ local function safeRun()
             BackgroundTransparency = 1,
             ScrollBarThickness = 4,
             ScrollBarImageColor3 = C.Cyan,
+            ScrollingDirection = Enum.ScrollingDirection.Y,
             CanvasSize = UDim2.new(0, 0, 0, 0),
             AutomaticCanvasSize = Enum.AutomaticSize.Y,
             Visible = false,
             ZIndex = 16,
         }, contentHolder)
-        newInst("UIListLayout", {Padding = UDim.new(0, 10)}, page)
-        newInst("UIPadding", {PaddingRight = UDim.new(0, 8), PaddingBottom = UDim.new(0, 10)}, page)
+        local pageLay = newInst("UIListLayout", {Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder}, page)
+        newInst("UIPadding", {PaddingRight = UDim.new(0, 8), PaddingBottom = UDim.new(0, 14)}, page)
+        regConn(pageLay:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+            page.CanvasSize = UDim2.fromOffset(0, pageLay.AbsoluteContentSize.Y + 24)
+        end))
 
         regConn(btn.MouseButton1Click:Connect(function() selectTab(id) end))
         table.insert(tabs, {id = id, btn = btn, stroke = st, iconLbl = ic, lbl = lb, page = page})
@@ -1709,188 +1697,21 @@ local function safeRun()
         end
     end
 
-    -- Frame-Perfect RenderStepped Loop (Animated Border + Stars + Perfect Dodge/Crit)
-    local lastTeleUpdate = 0
-    regConn(RunService.RenderStepped:Connect(function()
-        if S.Unloaded then return end
-        local t = os.clock()
-
-        -- Prismatic Animations
-        if S.Visible then
-            prismGrad.Rotation = (t * 42) % 360
-            embGrad.Rotation = (t * 70) % 360
-            local sweepX = ((t * 0.45) % 1.8) - 0.4
-            shimmerStrip.Position = UDim2.fromScale(sweepX, 0)
-            for i, s in ipairs(stars) do
-                s.obj.BackgroundTransparency = 0.45 + 0.45 * math.sin(t * 2.2 + s.phase)
-            end
+    -- Build Tab safely so one error never blanks the rest of the UI
+    local function safeSection(label, fn)
+        local okS, errS = pcall(fn)
+        if not okS then
+            warn("[APL UI " .. label .. "] " .. tostring(errS))
+            toast("UI Err (" .. label .. "): " .. tostring(errS), C.Red)
         end
-        orbGrad.Rotation = (t * 55) % 360
-        if S.HudVisible then hudGrad.Rotation = (t * 36) % 360 end
-
-        -- Auto Perfect Dodge & Crit (0-frame lag via cached UI instances)
-        if S.AutoPerfectMini then
-            if dgCache.miniFrame and dgCache.miniFrame.Visible and dgCache.miniTap and dgCache.miniTap.Visible and dgCache.miniPerfect and dgCache.miniMarker then
-                local pPos = dgCache.miniPerfect.Position.X.Scale
-                local pSize = dgCache.miniPerfect.Size.X.Scale
-                local mPos = dgCache.miniMarker.Position.X.Scale
-                local sKey = string.format("%.4f_%.4f", pPos, pSize)
-                if dgCache.lastSessionKey ~= sKey then
-                    dgCache.lastSessionKey = sKey
-                    dgCache.startX = mPos
-                    dgCache.hasMoved = false
-                    dgCache.tappedThisPrompt = false
-                end
-                if math.abs(mPos - (dgCache.startX or mPos)) > 0.008 then
-                    dgCache.hasMoved = true
-                end
-                if dgCache.hasMoved and not dgCache.tappedThisPrompt then
-                    local pMid = pPos + pSize * 0.5
-                    local half = math.max(0.015, pSize * 0.4)
-                    if mPos >= (pMid - half) and mPos <= (pMid + half) then
-                        dgCache.tappedThisPrompt = true
-                        local fired = false
-                        if VIM then
-                            local okV = pcall(function()
-                                VIM:SendKeyEvent(true, Enum.KeyCode.Space, false, game)
-                                VIM:SendKeyEvent(false, Enum.KeyCode.Space, false, game)
-                            end)
-                            if okV then fired = true end
-                        end
-                        if not fired then
-                            fireGuiSignal(dgCache.miniTap, true)
-                        else
-                            fireGuiSignal(dgCache.miniTap, true)
-                        end
-                    end
-                end
-            else
-                dgCache.lastSessionKey = ""
-                dgCache.hasMoved = false
-                dgCache.tappedThisPrompt = false
-            end
-        end
-
-        -- Live Telemetry & HUD Update (3Hz)
-        if (t - lastTeleUpdate) >= 0.3 then
-            lastTeleUpdate = t
-            scanDungeonUI()
-
-            local d = getData()
-            local gems = d and (d.gems or 0) or 0
-            local paid = d and (d.paidGems or 0) or 0
-            local pwr = 0
-            if d and G.Meta and type(G.Meta.TeamPower) == "function" then
-                local okP, pv = pcall(G.Meta.TeamPower, d)
-                if okP then pwr = pv or 0 end
-            end
-
-            -- Track active boss HP from Field.views
-            local bossHp, bossMax, bossName = nil, nil, nil
-            if G.Field and type(G.Field.views) == "table" then
-                for _, v in pairs(G.Field.views) do
-                    if v and v.side == "foe" and v.alive ~= false and (v.hp or 0) > 0 then
-                        if v.boss or not bossHp or (v.hp > bossHp) then
-                            bossHp = v.hp
-                            bossMax = math.max(1, v.maxHp or v.hp)
-                            bossName = v.key or "FOE"
-                        end
-                    end
-                end
-            end
-
-            if bossHp then
-                S.BossPct = math.clamp(bossHp / bossMax, 0, 1)
-                S.BossHpText = string.format("%s (%s / %s)", string.upper(tostring(bossName)), fmt(bossHp), fmt(bossMax))
-            else
-                S.BossPct = 0
-                S.BossHpText = "NO ACTIVE TARGET"
-            end
-
-            local activeBots = {}
-            if S.AutoDungeonBot then table.insert(activeBots, "DUNGEON") end
-            if S.AutoArenaBot then table.insert(activeBots, "ARENA") end
-            if S.AutoStory then table.insert(activeBots, "STORY") end
-            if S.AutoBossRush then table.insert(activeBots, "RUSH") end
-            if S.AutoRaid then table.insert(activeBots, "RAID") end
-            if S.AutoElemRush then table.insert(activeBots, "ELEM") end
-            local botStr = #activeBots > 0 and table.concat(activeBots, "+") or "IDLE"
-
-            local multStr = S.ClockOverdrive and (tostring(S.ClockMult) .. "x OD") or "1x"
-            telePills.gems.lbl.Text = "GEMS: " .. fmt(gems)
-            telePills.paid.lbl.Text = "PAID: " .. fmt(paid)
-            telePills.power.lbl.Text = "PWR: " .. fmt(pwr)
-            telePills.wave.lbl.Text = S.WaveText
-            telePills.clock.lbl.Text = "CLK: " .. multStr
-            telePills.bot.lbl.Text = "BOT: " .. botStr
-
-            hudBtn.Text = S.HudVisible and "HUD ON" or "HUD OFF"
-            hudBtn.TextColor3 = S.HudVisible and C.Green or C.Cyan
-            keyBtn.Text = S.WaitingKey and "..." or S.ToggleKey.Name
-
-            if S.HudVisible then
-                hudWaveLbl.Text = S.WaveText
-                hudSpeedLbl.Text = "CLOCK " .. multStr
-                hudHpTxt.Text = S.BossHpText
-                hudHpFill.Size = UDim2.fromScale(S.BossPct, 1)
-                hudBotLbl.Text = "PWR: " .. fmt(pwr) .. "  •  BOT: " .. botStr .. (S.AutoPerfectMini and "  •  PERF-DODGE" or "")
-            end
-        end
-    end))
-
-    -- Hook Battle Event for live Wave / Mode / DungeonTurn / Auto Revive / Secret Boss
-    local battleEv = getRemote("Battle", "Event")
-    if battleEv and battleEv:IsA("RemoteEvent") then
-        regConn(battleEv.OnClientEvent:Connect(function(payload)
-            if S.Unloaded or type(payload) ~= "table" then return end
-            S.BattleState = payload
-
-            if payload.wave then
-                local m = tostring(payload.mode or (payload.dg and "DUNGEON") or (payload.raid and "RAID") or (payload.rush and "RUSH") or (payload.story and "STORY") or "WORLD")
-                S.ModeText = string.upper(m)
-                S.WaveText = S.ModeText .. " W" .. tostring(payload.wave)
-            elseif payload.dg then
-                S.WaveText = "DUNGEON F" .. tostring(payload.dg.floor or 1)
-                S.DungeonTurn = payload.dg
-            end
-
-            -- Auto Secret Boss Fight or Ignore
-            if payload.secretOffer or payload.secret then
-                if S.AutoSecretFight then
-                    task.spawn(function() callFn("Secret", "fight") end)
-                elseif S.AutoSecretIgnore then
-                    task.spawn(function() callFn("Secret", "ignore") end)
-                end
-            end
-
-            -- Auto Revive / Again on defeat
-            if payload.defeat or payload.revive or payload.state == "defeat" then
-                if S.AutoRevive then
-                    task.spawn(function()
-                        task.wait(0.2)
-                        callFn("Revive", S.ReviveMode)
-                    end)
-                end
-            end
-
-            -- Story clear next / retry
-            if payload.storyEnd then
-                if S.AutoStory then
-                    task.spawn(function()
-                        task.wait(0.35)
-                        callFn("Story", S.StoryRetry and "next" or "retry", S.StoryStage, S.StoryDiff)
-                    end)
-                end
-            end
-        end))
     end
 
     -------------------------------------------------------------------------
-    -- 10. BUILD ALL 6 TABS
+    -- 9. BUILD ALL 6 TABS FIRST (SYNCHRONOUS, ZERO BLOCKING CALLS)
     -------------------------------------------------------------------------
 
     -- TAB 1: OVERDRIVE & COMBAT
-    do
+    safeSection("Overdrive", function()
         local pg = createTab("overdrive", "⚡", "OVERDRIVE")
 
         local clkCard = createCard(pg, "CLIENT CLOCK OVERDRIVE (BEYOND 3X CAP)", C.Gold, "REAL HOOK")
@@ -1936,10 +1757,10 @@ local function safeRun()
         local bRow1, bRow2 = addRow2(rec)
         addButton(bRow1, "RESYNC WAVE", C.Cyan, function() fireEv("Resync"); toast("Wave Resync Sent", C.Cyan) end, 28)
         addButton(bRow2, "FORCE READY", C.Green, function() fireEv("Ready"); toast("Ready Signal Sent", C.Green) end, 28)
-    end
+    end)
 
     -- TAB 2: DUNGEON & PVP
-    do
+    safeSection("DungeonPvP", function()
         local pg = createTab("dungeon", "👑", "DUNGEON & PVP")
 
         local dgCard = createCard(pg, "DUNGEON GOD BOT & FRAME-PERFECT DODGE/CRIT", C.Gold, "OP ENGINE")
@@ -1995,10 +1816,10 @@ local function safeRun()
             callFn("Guild", "openbag")
             toast("Opened WorldBoss & Guild Bags!", C.Gold)
         end, 30)
-    end
+    end)
 
     -- TAB 3: AUTO MODES (STORY / RUSH / ELEM / RAID / DUMMY)
-    do
+    safeSection("AutoModes", function()
         local pg = createTab("modes", "⚔", "AUTO MODES")
         local c1, c2 = addRow2(pg)
 
@@ -2067,10 +1888,10 @@ local function safeRun()
             callFn("Raid", "leave")
             callFn("Dummy", "quit")
         end, 30)
-    end
+    end)
 
     -- TAB 4: ACCOUNT MAXER & GEAR OPTIMIZER
-    do
+    safeSection("AccountMaxer", function()
         local pg = createTab("maxer", "▲", "MAXER & GEAR")
 
         local heroCard = createCard(pg, "ONE-CLICK FULL ACCOUNT OVERHAUL", C.Gold, "META POWER")
@@ -2097,10 +1918,10 @@ local function safeRun()
         local rf1, rf2 = addRow2(gCard)
         addButton(rf1, "TAKE REFORGE", C.Gold, function() callFn("Gear", "take"); toast("Took Reforge Roll", C.Gold) end, 28)
         addButton(rf2, "KEEP OLD GEAR", C.Dim, function() callFn("Gear", "keep"); toast("Kept Old Gear", C.Dim) end, 28)
-    end
+    end)
 
     -- TAB 5: GACHA, CREST & PETS
-    do
+    safeSection("GachaCrest", function()
         local pg = createTab("gacha", "✦", "GACHA & CREST")
         local c1, c2 = addRow2(pg)
 
@@ -2145,10 +1966,10 @@ local function safeRun()
         local p5, p6 = addRow2(ptCard)
         addButton(p5, "HATCH PETS NOW", C.Gold, function() callFn("Pet", S.PetEggKind, S.PetCount) end, 28)
         addButton(p6, "CLEAN EXTRAS NOW", C.Red, function() callFn("Pet", "extras"); toast("Cleaned Extra Pets", C.Cyan) end, 28)
-    end
+    end)
 
     -- TAB 6: REWARDS, RAMEN, CODES & HUB
-    do
+    safeSection("RewardsHub", function()
         local pg = createTab("rewards", "🎁", "REWARDS & HUB")
         local c1, c2 = addRow2(pg)
 
@@ -2245,9 +2066,310 @@ local function safeRun()
                 GEN.NongFinlandHub_APL.Cleanup()
             end
         end, 32)
-    end
+    end)
 
     selectTab("overdrive")
+
+    -------------------------------------------------------------------------
+    -- 10. ASYNC LIVE GAME SINGLETON DISCOVERY & REMOTE LISTENERS (NON-BLOCKING)
+    -------------------------------------------------------------------------
+    local guiTeleCache = { gemsText = nil, paidText = nil, lastGuiScan = 0 }
+    local function readPlayerGuiTextFallback()
+        local now = os.clock()
+        if (now - guiTeleCache.lastGuiScan) < 1.5 and guiTeleCache.gemsText then
+            return guiTeleCache.gemsText, guiTeleCache.paidText
+        end
+        guiTeleCache.lastGuiScan = now
+        local pg = lp:FindFirstChild("PlayerGui")
+        if not pg then return nil, nil end
+        local bg = pg:FindFirstChild("BlueGems", true)
+        local pgm = pg:FindFirstChild("PaidGems", true)
+        local gLbl = bg and bg:FindFirstChildOfClass("TextLabel")
+        local pLbl = pgm and pgm:FindFirstChildOfClass("TextLabel")
+        if gLbl then guiTeleCache.gemsText = gLbl.Text end
+        if pLbl then guiTeleCache.paidText = pLbl.Text end
+        return guiTeleCache.gemsText, guiTeleCache.paidText
+    end
+
+    local hookedRemotes = { data = false, battle = false }
+    local function tryHookRemotes()
+        if not hookedRemotes.data then
+            local dataEv = getRemote("Data", "Event")
+            if dataEv then
+                hookedRemotes.data = true
+                regConn(dataEv.OnClientEvent:Connect(function(d)
+                    if not S.Unloaded and type(d) == "table" then
+                        S_CachedData = d
+                    end
+                end))
+            end
+        end
+        if not hookedRemotes.battle then
+            local battleEv = getRemote("Battle", "Event")
+            if battleEv then
+                hookedRemotes.battle = true
+                regConn(battleEv.OnClientEvent:Connect(function(kind, payload)
+                    if S.Unloaded then return end
+                    if type(kind) == "table" then
+                        payload = kind
+                        kind = "state"
+                    end
+                    if type(payload) ~= "table" then return end
+                    S.BattleState = payload
+
+                    if kind == "wave" or payload.wave then
+                        local m = tostring(payload.mode or (payload.dg and "DUNGEON") or (payload.raid and "RAID") or (payload.rush and "RUSH") or (payload.story and "STORY") or "WORLD")
+                        S.ModeText = string.upper(m)
+                        S.WaveText = S.ModeText .. " W" .. tostring(payload.wave or payload.w or "?")
+                    elseif kind == "state" and payload.dg then
+                        S.WaveText = "DUNGEON F" .. tostring(payload.dg.floor or 1)
+                        S.DungeonTurn = payload.dg
+                    elseif kind == "dgturn" then
+                        S.WaveText = "DUNGEON F" .. tostring(payload.floor or 1)
+                        S.DungeonTurn = payload
+                    elseif kind == "dgchoice" then
+                        S.WaveText = "DUNGEON PICK"
+                    elseif kind == "secret" or payload.secretOffer or payload.secret then
+                        if S.AutoSecretFight then
+                            task.spawn(function() callFn("Secret", "fight") end)
+                        elseif S.AutoSecretIgnore then
+                            task.spawn(function() callFn("Secret", "ignore") end)
+                        end
+                    elseif kind == "dgend" and S.AutoDungeonBot then
+                        task.spawn(function()
+                            task.wait(0.6)
+                            callFn("Dungeon", "leave", nil)
+                            task.wait(0.5)
+                            callFn("Dungeon", "solo", nil)
+                            task.wait(0.35)
+                            callFn("Dungeon", "begin", nil)
+                        end)
+                    elseif (kind == "raidend" or kind == "rushend" or kind == "rushwin" or payload.defeat or payload.revive or payload.state == "defeat") then
+                        if payload.defeat or payload.revive or payload.state == "defeat" then
+                            if S.AutoRevive then
+                                task.spawn(function()
+                                    task.wait(0.2)
+                                    callFn("Revive", S.ReviveMode)
+                                end)
+                            end
+                        end
+                        if S.AutoBossRush and (kind == "rushwin" or kind == "rushend") then
+                            task.spawn(function()
+                                task.wait(0.35)
+                                callFn("Rush", kind == "rushwin" and "continue" or "start", "bijuu")
+                            end)
+                        end
+                    end
+
+                    if payload.storyEnd and S.AutoStory then
+                        task.spawn(function()
+                            task.wait(0.35)
+                            callFn("Story", S.StoryRetry and "next" or "retry", S.StoryStage, S.StoryDiff)
+                        end)
+                    end
+                end))
+            end
+        end
+    end
+
+    task.spawn(function()
+        local Shared = ReplicatedStorage:WaitForChild("Shared", 8)
+        local Client = ReplicatedStorage:WaitForChild("Client", 8)
+        G.RemotesFolder = ReplicatedStorage:WaitForChild("Remotes", 8)
+        tryHookRemotes()
+
+        -- 1. Load stateless Shared defs safely
+        if Shared then
+            G.Defs = reqSafe(Shared, "Defs")
+            G.Meta = reqSafe(Shared, "Meta")
+            G.Equip = reqSafe(Shared, "Equip")
+            G.Story = reqSafe(Shared, "Story")
+            G.Raid = reqSafe(Shared, "Raid")
+            G.BossRush = reqSafe(Shared, "BossRush")
+            G.ElemRush = reqSafe(Shared, "ElemRush")
+            G.Crests = reqSafe(Shared, "Crests")
+            G.SkillTree = reqSafe(Shared, "SkillTree")
+            G.Bond = reqSafe(Shared, "Bond")
+            G.Ramen = reqSafe(Shared, "Ramen")
+            G.Pets = reqSafe(Shared, "Pets")
+            G.TokenShop = reqSafe(Shared, "TokenShop")
+            if G.Defs and tonumber(G.Defs.DesignSpeed) and G.Defs.DesignSpeed > 0 then
+                G.DesignSpeed = G.Defs.DesignSpeed
+            end
+        end
+
+        -- 2. Locate REAL live game tables via getgc(true) so Clock/UI/Field aren't isolated copies
+        if type(getgc) == "function" then
+            pcall(function()
+                for _, v in ipairs(getgc(true)) do
+                    if type(v) == "table" then
+                        if not G.Clock and type(rawget(v, "set")) == "function" and type(rawget(v, "now")) == "function" and rawget(v, "k") ~= nil and rawget(v, "speed") ~= nil then
+                            G.Clock = v
+                            G.OrigClockSet = v.set
+                        elseif not G.UI and type(rawget(v, "data")) == "function" and type(rawget(v, "OnData")) == "function" then
+                            local okD, dt = pcall(v.data)
+                            if okD and type(dt) == "table" and (dt.gems ~= nil or dt.owned ~= nil) then
+                                G.UI = v
+                                S_CachedData = dt
+                            elseif not G.UI then
+                                G.UI = v
+                            end
+                        elseif not G.Field and type(rawget(v, "views")) == "table" and type(rawget(v, "SetTurn")) == "function" then
+                            G.Field = v
+                        elseif not G.DirectData and rawget(v, "gems") ~= nil and rawget(v, "owned") ~= nil and rawget(v, "team") ~= nil then
+                            G.DirectData = v
+                            S_CachedData = v
+                        end
+                    end
+                    if G.Clock and G.UI and G.Field and G.DirectData then break end
+                end
+            end)
+        end
+
+        -- 3. Fallback require for Clock/Field if getgc didn't attach
+        if Client then
+            if not G.Clock then
+                G.Clock = reqSafe(Client, "Clock")
+                if G.Clock and type(G.Clock.set) == "function" then
+                    G.OrigClockSet = G.Clock.set
+                end
+            end
+            if not G.Field then
+                G.Field = reqSafe(Client, "Field")
+            end
+        end
+
+        G.HookMode = (G.DirectData or (G.UI and getData())) and "LIVE SYNC" or "REMOTE MODE"
+        G.ModulesReady = true
+        if S.ClockOverdrive then applyClockState() end
+    end)
+
+    -- Frame-Perfect RenderStepped Loop (Animated Border + Stars + Perfect Dodge/Crit)
+    local lastTeleUpdate = 0
+    regConn(RunService.RenderStepped:Connect(function()
+        if S.Unloaded then return end
+        local t = os.clock()
+
+        if S.Visible then
+            prismGrad.Rotation = (t * 42) % 360
+            embGrad.Rotation = (t * 70) % 360
+            local sweepX = ((t * 0.45) % 1.8) - 0.4
+            shimmerStrip.Position = UDim2.fromScale(sweepX, 0)
+            for _, s in ipairs(stars) do
+                s.obj.BackgroundTransparency = 0.45 + 0.45 * math.sin(t * 2.2 + s.phase)
+            end
+        end
+        orbGrad.Rotation = (t * 55) % 360
+        if S.HudVisible then hudGrad.Rotation = (t * 36) % 360 end
+
+        -- Auto Perfect Dodge & Crit (0-frame lag via cached UI instances)
+        if S.AutoPerfectMini then
+            if dgCache.miniFrame and dgCache.miniFrame.Visible and dgCache.miniTap and dgCache.miniTap.Visible and dgCache.miniPerfect and dgCache.miniMarker then
+                local pPos = dgCache.miniPerfect.Position.X.Scale
+                local pSize = dgCache.miniPerfect.Size.X.Scale
+                local mPos = dgCache.miniMarker.Position.X.Scale
+                local sKey = string.format("%.4f_%.4f", pPos, pSize)
+                if dgCache.lastSessionKey ~= sKey then
+                    dgCache.lastSessionKey = sKey
+                    dgCache.startX = mPos
+                    dgCache.hasMoved = false
+                    dgCache.tappedThisPrompt = false
+                end
+                if math.abs(mPos - (dgCache.startX or mPos)) > 0.008 then
+                    dgCache.hasMoved = true
+                end
+                if dgCache.hasMoved and not dgCache.tappedThisPrompt then
+                    local pMid = pPos + pSize * 0.5
+                    local half = math.max(0.015, pSize * 0.4)
+                    if mPos >= (pMid - half) and mPos <= (pMid + half) then
+                        dgCache.tappedThisPrompt = true
+                        if VIM then
+                            pcall(function()
+                                VIM:SendKeyEvent(true, Enum.KeyCode.Space, false, game)
+                                VIM:SendKeyEvent(false, Enum.KeyCode.Space, false, game)
+                            end)
+                        end
+                        fireGuiSignal(dgCache.miniTap, true)
+                    end
+                end
+            else
+                dgCache.lastSessionKey = ""
+                dgCache.hasMoved = false
+                dgCache.tappedThisPrompt = false
+            end
+        end
+
+        -- Live Telemetry & HUD Update (3Hz)
+        if (t - lastTeleUpdate) >= 0.3 then
+            lastTeleUpdate = t
+            scanDungeonUI()
+            tryHookRemotes()
+
+            local d = getData()
+            local gTxt, pTxt = nil, nil
+            if d then
+                gTxt = fmt(d.gems or 0)
+                pTxt = fmt(d.paidGems or 0)
+            else
+                gTxt, pTxt = readPlayerGuiTextFallback()
+            end
+            local pwr = 0
+            if d and G.Meta and type(G.Meta.TeamPower) == "function" then
+                local okP, pv = pcall(G.Meta.TeamPower, d)
+                if okP then pwr = pv or 0 end
+            end
+
+            local bossHp, bossMax, bossName = nil, nil, nil
+            if G.Field and type(G.Field.views) == "table" then
+                for _, v in pairs(G.Field.views) do
+                    if v and v.side == "foe" and v.alive ~= false and (v.hp or 0) > 0 then
+                        if v.boss or not bossHp or (v.hp > bossHp) then
+                            bossHp = v.hp
+                            bossMax = math.max(1, v.maxHp or v.hp)
+                            bossName = v.key or "FOE"
+                        end
+                    end
+                end
+            end
+
+            if bossHp then
+                S.BossPct = math.clamp(bossHp / bossMax, 0, 1)
+                S.BossHpText = string.format("%s (%s / %s)", string.upper(tostring(bossName)), fmt(bossHp), fmt(bossMax))
+            else
+                S.BossPct = 0
+                S.BossHpText = "NO ACTIVE TARGET"
+            end
+
+            local activeBots = {}
+            if S.AutoDungeonBot then table.insert(activeBots, "DUNGEON") end
+            if S.AutoArenaBot then table.insert(activeBots, "ARENA") end
+            if S.AutoStory then table.insert(activeBots, "STORY") end
+            if S.AutoBossRush then table.insert(activeBots, "RUSH") end
+            if S.AutoRaid then table.insert(activeBots, "RAID") end
+            if S.AutoElemRush then table.insert(activeBots, "ELEM") end
+            local botStr = #activeBots > 0 and table.concat(activeBots, "+") or "IDLE"
+
+            local multStr = S.ClockOverdrive and (tostring(S.ClockMult) .. "x OD") or "1x"
+            telePills.gems.lbl.Text = "GEMS: " .. (gTxt or "--")
+            telePills.paid.lbl.Text = "PAID: " .. (pTxt or "--")
+            telePills.power.lbl.Text = "PWR: " .. (d and fmt(pwr) or G.HookMode)
+            telePills.wave.lbl.Text = S.WaveText
+            telePills.clock.lbl.Text = "CLK: " .. multStr
+            telePills.bot.lbl.Text = "BOT: " .. botStr
+
+            hudBtn.Text = S.HudVisible and "HUD ON" or "HUD OFF"
+            hudBtn.TextColor3 = S.HudVisible and C.Green or C.Cyan
+            keyBtn.Text = S.WaitingKey and "..." or S.ToggleKey.Name
+
+            if S.HudVisible then
+                hudWaveLbl.Text = S.WaveText
+                hudSpeedLbl.Text = "CLOCK " .. multStr
+                hudHpTxt.Text = S.BossHpText
+                hudHpFill.Size = UDim2.fromScale(S.BossPct, 1)
+                hudBotLbl.Text = "PWR: " .. fmt(pwr) .. "  •  BOT: " .. botStr .. (S.AutoPerfectMini and "  •  PERF-DODGE" or "")
+            end
+        end
+    end))
 
     -------------------------------------------------------------------------
     -- 11. BACKGROUND AUTOMATION LOOPS (NON-BLOCKING & SAFE)
@@ -2338,15 +2460,16 @@ local function safeRun()
                                 local sat = math.max(col.R, col.G, col.B) - math.min(col.R, col.G, col.B)
                                 return sat > 0.08
                             end
+                            local z = tonumber(S.DungeonTurn and S.DungeonTurn.zone) or 0.6
                             if isReadyBtn(dgCache.btnUlt) then
                                 acted = fireGuiSignal(dgCache.btnUlt)
-                                if not acted then callFn("Dungeon", "act", {a = "ult", aim = 0.6}); acted = true end
+                                if not acted then callFn("Dungeon", "act", {a = "ult", aim = z}); acted = true end
                             elseif isReadyBtn(dgCache.btnSkill) then
                                 acted = fireGuiSignal(dgCache.btnSkill)
-                                if not acted then callFn("Dungeon", "act", {a = "skill", aim = 0.6}); acted = true end
+                                if not acted then callFn("Dungeon", "act", {a = "skill", aim = z}); acted = true end
                             elseif dgCache.btnAttack and dgCache.btnAttack.Visible then
                                 acted = fireGuiSignal(dgCache.btnAttack)
-                                if not acted then callFn("Dungeon", "act", {a = "attack", aim = 0.6}); acted = true end
+                                if not acted then callFn("Dungeon", "act", {a = "attack", aim = z}); acted = true end
                             end
                         end
                     else
@@ -2579,4 +2702,11 @@ end
 local ok, err = pcall(safeRun)
 if not ok then
     warn("[NongFinlandHub_APL] Error: " .. tostring(err))
+    pcall(function()
+        game:GetService("StarterGui"):SetCore("SendNotification", {
+            Title = "NongFinland Hub Error",
+            Text = tostring(err),
+            Duration = 8,
+        })
+    end)
 end
