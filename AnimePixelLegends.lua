@@ -1,15 +1,16 @@
 --[[
-    NONGFINLAND HUB  //  CELESTIAL AURORA ULTRA OS v5.0 (macOS Edition)
+    NONGFINLAND HUB  //  CELESTIAL AURORA ULTRA OS v6.0 (macOS Edition)
     Game   : [UPD3] Anime Pixel Legends  (PlaceId: 127888232241302 / GameId: 10774764208)
-    Fixes & Upgrades (v5.0):
-      - 5-Layer Live Banner Scanner: Harvests Defs + BannerUI directly from getgc(true) first
-        (zero require() hang!), checks Defs.BannerLive + RS attributes + merges live PlayerGui
-        Roll ImageButton->TextLabel tabs ("LIMITED: CLOVER RIVALS", etc.) + STANDARD Featured!
-      - Interactive Live Banner Showcase Cards on Summon tab + Refresh button with instant
-        visual confirmation badge, touch+mouse Activated+MouseButton1Click support.
-      - Celestial Aurora Glass UI: Triple drifting nebulae, rotating 360 prism rim, dual
-        top/left specular bevels, diagonal dual-beam hero shimmer, top-edge gradient card
-        highlights, illuminated toggles, gradient sliders, and reliable live FPS/Ping ticker.
+    Fixes & Upgrades (v6.0):
+      - Fixed critical Refresh crash (table + string concatenation in toast summary) & nil TH.Cyan.
+      - Safe pcall-wrapped onTap across EVERY button/card/tab so clicks never fail silently.
+      - Upgraded 6-Layer Live Banner Scanner: filtergc + getgc(true) + getloadedmodules + require,
+        Defs.BannerLive + RS attributes + PlayerGui Banner attributes (LimitedPage/ThemedPage)
+        + Roll UIKit.tabs exact sibling detection + STANDARD live Featured Mythic.
+      - Rebuilt Interactive Live Banner Deck with explicit computed grid height (zero AutomaticSize
+        collapse/clipping), unmistakable ACTIVE vs SWITCH badges, click spring + instant toast.
+      - Celestial Aurora v6.0 polish: high-contrast framed chevron badges [v] (zero missing glyphs),
+        depth-dimmed glass popup overlay, reliable LP:GetNetworkPing() telemetry, x100 cleaner shell.
 ]]
 
 local function main()
@@ -52,14 +53,21 @@ local function main()
         if not ok then warn("[NF APL] " .. name .. ": " .. tostring(e)) end
     end
 
-    -- Unified mouse + mobile-touch reliable click helper (prevents missed taps or double fire)
+    -- Unified mouse + mobile-touch reliable click helper (pcall-guarded, prevents missed taps or double fire)
+    local tapErrorNotify = nil
     local function onTap(btn, fn)
         local last = 0
         local function fireTap()
             local now = os.clock()
             if now - last < 0.14 then return end
             last = now
-            fn()
+            local ok, err = pcall(fn)
+            if not ok then
+                warn("[NF APL Tap] " .. tostring(err))
+                if type(tapErrorNotify) == "function" then
+                    pcall(tapErrorNotify, "UI Action Error", tostring(err), "err")
+                end
+            end
         end
         pcall(function() btn.Active = true end)
         track(btn.Activated:Connect(fireTap))
@@ -233,6 +241,82 @@ local function main()
         end
         if type(G.Data) == "table" and (G.Data.gems ~= nil or G.Data.owned ~= nil) then return G.Data end
         return G.Cached
+    end
+
+    local function harvestGame(allowRequire)
+        local function inspectTable(v)
+            if type(v) ~= "table" then return end
+            if not G.Defs and type(rawget(v, "Chars")) == "table" and (type(rawget(v, "Banners")) == "table" or type(rawget(v, "BannerById")) == "table") then
+                G.Defs = v
+                if tonumber(v.DesignSpeed) and v.DesignSpeed > 0 then G.DesignSpeed = v.DesignSpeed end
+            elseif not G.BannerUI and type(rawget(v, "Live")) == "function" and type(rawget(v, "FeaturedNow")) == "function" then
+                G.BannerUI = v
+            elseif not G.Clock and type(rawget(v, "set")) == "function" and type(rawget(v, "now")) == "function" and rawget(v, "k") ~= nil then
+                G.Clock, G.OrigClockSet = v, v.set
+            elseif not G.UI and type(rawget(v, "data")) == "function" and type(rawget(v, "OnData")) == "function" then
+                G.UI = v
+            elseif not G.Field and type(rawget(v, "views")) == "table" and type(rawget(v, "SetTurn")) == "function" then
+                G.Field = v
+            elseif not G.Data and rawget(v, "gems") ~= nil and rawget(v, "owned") ~= nil and rawget(v, "team") ~= nil then
+                G.Data = v
+            end
+        end
+
+        if type(filtergc) == "function" and (not G.Defs or not G.BannerUI or not G.Data) then
+            pcall(function()
+                if not G.Defs then
+                    for _, v in ipairs(filtergc("table", {Keys = {"Banners", "Chars"}})) do inspectTable(v) end
+                end
+                if not G.BannerUI then
+                    for _, v in ipairs(filtergc("table", {Keys = {"Live", "FeaturedNow"}})) do inspectTable(v) end
+                end
+                if not G.Data then
+                    for _, v in ipairs(filtergc("table", {Keys = {"gems", "owned", "team"}})) do inspectTable(v) end
+                end
+            end)
+        end
+
+        if type(getgc) == "function" and not (G.Defs and G.BannerUI and G.Clock and G.UI and G.Field and G.Data) then
+            pcall(function()
+                for _, v in ipairs(getgc(true)) do
+                    if type(v) == "table" then
+                        inspectTable(v)
+                        if G.Defs and G.BannerUI and G.Clock and G.UI and G.Field and G.Data then break end
+                    end
+                end
+            end)
+        end
+
+        if allowRequire then
+            local Shared = Svc.RS:FindFirstChild("Shared")
+            local Client = Svc.RS:FindFirstChild("Client")
+            if not G.Defs and Shared then
+                G.Defs = req(Shared, "Defs")
+                if G.Defs and tonumber(G.Defs.DesignSpeed) and G.Defs.DesignSpeed > 0 then G.DesignSpeed = G.Defs.DesignSpeed end
+            end
+            if not G.BannerUI and Client then G.BannerUI = req(Client, "BannerUI") end
+            if not G.Clock and Client then
+                G.Clock = req(Client, "Clock")
+                if G.Clock and type(G.Clock.set) == "function" then G.OrigClockSet = G.Clock.set end
+            end
+            if not G.UI and Client then G.UI = req(Client, "UI") end
+            if not G.Field and Client then G.Field = req(Client, "Field") end
+            if (not G.Defs or not G.BannerUI) and type(getloadedmodules) == "function" then
+                pcall(function()
+                    for _, m in ipairs(getloadedmodules()) do
+                        if typeof(m) == "Instance" and m:IsA("ModuleScript") then
+                            if not G.Defs and m.Name == "Defs" then
+                                local ok, r = pcall(require, m)
+                                if ok and type(r) == "table" and rawget(r, "Banners") then G.Defs = r end
+                            elseif not G.BannerUI and m.Name == "BannerUI" then
+                                local ok, r = pcall(require, m)
+                                if ok and type(r) == "table" and type(rawget(r, "Live")) == "function" then G.BannerUI = r end
+                            end
+                        end
+                    end
+                end)
+            end
+        end
     end
 
     local function readGuiGems()
@@ -496,9 +580,9 @@ local function main()
         new("UIGradient", {Rotation = 90, Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(1, 1)})}, wash)
         UI.Wash = wash
 
-        -- Overlay for dropdowns & profile modal
+        -- Overlay for dropdowns & profile modal (depth backdrop tint)
         local ov = new("Frame", {BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Visible = false, ZIndex = 100}, win)
-        local ct = new("TextButton", {BackgroundTransparency = 1, Text = "", Size = UDim2.fromScale(1, 1), ZIndex = 100, AutoButtonColor = false}, ov)
+        local ct = new("TextButton", {BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 1, Text = "", Size = UDim2.fromScale(1, 1), ZIndex = 100, AutoButtonColor = false}, ov)
         UI.Overlay, UI.Catcher = ov, ct
     end
     buildShell()
@@ -507,21 +591,21 @@ local function main()
         if not Env.Alive then return end
         local key = tx(title) .. "|" .. tx(msg)
         local now = os.clock()
-        if Env.ToastSeen[key] and now - Env.ToastSeen[key] < 1.0 then return end
+        if Env.ToastSeen[key] and now - Env.ToastSeen[key] < 0.7 then return end
         Env.ToastSeen[key] = now
         local col = (kind == "ok" and TH.Green) or (kind == "err" and TH.Red) or (kind == "warn" and TH.Yellow) or TH.Accent
-        local slot = new("Frame", {BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 64), ZIndex = 200}, UI.ToastHost)
-        local card = new("Frame", {BackgroundColor3 = TH.Panel, BackgroundTransparency = 0.05, Size = UDim2.fromScale(1, 1), Position = UDim2.fromOffset(375, 0), ZIndex = 201}, slot)
+        local slot = new("Frame", {BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 66), ZIndex = 200}, UI.ToastHost)
+        local card = new("Frame", {BackgroundColor3 = TH.Panel, BackgroundTransparency = 0.04, Size = UDim2.fromScale(1, 1), Position = UDim2.fromOffset(375, 0), ZIndex = 201}, slot)
         corner(card, 13)
-        stroke(card, col, 1.3, 0.35)
-        local bar = new("Frame", {BackgroundColor3 = col, Size = UDim2.fromOffset(3, 34), Position = UDim2.fromOffset(5, 15), ZIndex = 202}, card)
+        stroke(card, col, 1.4, 0.25)
+        local bar = new("Frame", {BackgroundColor3 = col, Size = UDim2.fromOffset(3, 36), Position = UDim2.fromOffset(5, 15), ZIndex = 202}, card)
         corner(bar, 2)
         local dot = new("Frame", {BackgroundColor3 = col, Size = UDim2.fromOffset(8, 8), Position = UDim2.fromOffset(17, 15), ZIndex = 202}, card)
         corner(dot, 4)
         Txt(card, tx(title), 13, TH.WBold, TH.Text, {Position = UDim2.fromOffset(33, 8), Size = UDim2.new(1, -44, 0, 18), ZIndex = 202})
-        Txt(card, tx(msg), 12, TH.WReg, TH.Sub, {Position = UDim2.fromOffset(33, 27), Size = UDim2.new(1, -44, 0, 28), TextWrapped = true, ZIndex = 202})
-        tw(card, 0.34, {Position = UDim2.fromOffset(0, 0)}, Enum.EasingStyle.Back)
-        task.delay(3.6, function()
+        Txt(card, tx(msg), 12, TH.WReg, TH.Sub, {Position = UDim2.fromOffset(33, 27), Size = UDim2.new(1, -44, 0, 32), TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 202})
+        tw(card, 0.32, {Position = UDim2.fromOffset(0, 0)}, Enum.EasingStyle.Back)
+        task.delay(3.8, function()
             if card.Parent then
                 tw(card, 0.28, {Position = UDim2.fromOffset(375, 0)})
                 task.wait(0.3)
@@ -529,6 +613,7 @@ local function main()
             end
         end)
     end
+    tapErrorNotify = notify
 
     local function fitScale()
         local cam = workspace.CurrentCamera
@@ -553,6 +638,7 @@ local function main()
         for _, c in ipairs(UI.Overlay:GetChildren()) do
             if c ~= UI.Catcher then c:Destroy() end
         end
+        UI.Catcher.BackgroundTransparency = 1
         UI.Overlay.Visible = false
     end
     onTap(UI.Catcher, closePopups)
@@ -635,7 +721,7 @@ local function main()
         corner(dot, 5)
         stroke(dot, TH.Bg, 2)
         Txt(pb, LP.DisplayName, 12, TH.WBold, TH.Text, {Position = UDim2.fromOffset(44, 5), Size = UDim2.new(1, -48, 0, 16), ZIndex = 22})
-        local bdg = Txt(pb, UI.IsPremium and L("👑 PREMIUM", "👑 พรีเมียม") or L("✦ ULTRA v5", "✦ ULTRA v5"), 10, TH.WBold, TH.Accent, {Position = UDim2.fromOffset(44, 22), Size = UDim2.new(1, -48, 0, 14), ZIndex = 22})
+        local bdg = Txt(pb, UI.IsPremium and L("👑 PREMIUM", "👑 พรีเมียม") or L("★ CELESTIAL v6", "★ CELESTIAL v6"), 10, TH.WBold, TH.Accent, {Position = UDim2.fromOffset(44, 22), Size = UDim2.new(1, -48, 0, 14), ZIndex = 22})
         bindA(bdg, "TextColor3")
         track(pb.MouseEnter:Connect(function() tw(pb, 0.12, {BackgroundTransparency = 0.06}) tw(pbSt, 0.12, {Color = TH.Accent, Transparency = 0.2}) end))
         track(pb.MouseLeave:Connect(function() tw(pb, 0.12, {BackgroundTransparency = 0.28}) tw(pbSt, 0.12, {Color = TH.Stroke, Transparency = 0.3}) end))
@@ -806,8 +892,12 @@ local function main()
         local tbG = new("UIGradient", {Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(0.55, 0.72), NumberSequenceKeypoint.new(1, 1)})}, topBar)
         bindA(tbG, "Color", "seq")
         local head = new("TextButton", {Text = "", AutoButtonColor = false, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 38), ZIndex = 16}, card)
-        local chev = Txt(head, "▾", 12, TH.WBold, TH.Sub, {Size = UDim2.fromOffset(14, 14), Position = UDim2.fromOffset(14, 12), TextXAlignment = TH.XC, ZIndex = 16})
-        local hTxt = Txt(head, titleVal, 11, TH.WBold, TH.Sub, {Position = UDim2.fromOffset(34, 0), Size = UDim2.new(1, -44, 1, 0), ZIndex = 16})
+        local chevPill = new("Frame", {BackgroundColor3 = TH.Row, BackgroundTransparency = 0.25, Size = UDim2.fromOffset(18, 18), Position = UDim2.fromOffset(12, 10), ZIndex = 16}, head)
+        corner(chevPill, 5)
+        stroke(chevPill, TH.Stroke, 1, 0.35)
+        local chev = Txt(chevPill, "v", 11, TH.WBold, TH.Accent, {Size = UDim2.fromScale(1, 1), TextXAlignment = TH.XC, ZIndex = 17})
+        bindA(chev, "TextColor3")
+        local hTxt = Txt(head, titleVal, 11, TH.WBold, TH.Sub, {Position = UDim2.fromOffset(38, 0), Size = UDim2.new(1, -48, 1, 0), ZIndex = 16})
         local body = new("Frame", {BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = TH.AY, ZIndex = 15}, card)
         pad(body, 0, 10, 8, 8)
         vlist(body, 2)
@@ -902,56 +992,79 @@ local function main()
 
     local function openList(anchor, options, current, onPick)
         closePopups()
+        if type(options) ~= "table" or #options == 0 then
+            notify(L("Selector", "รายการ"), L("No options found yet", "ยังไม่พบตัวเลือก"), "warn")
+            return
+        end
         UI.Overlay.Visible = true
+        tw(UI.Catcher, 0.16, {BackgroundTransparency = 0.56})
         local pos, size = relPos(anchor)
         local n = math.max(1, #options)
-        local h = math.min(n * 34 + 10, 240)
-        local wpx = math.max(size.X, 206)
-        local winW = math.max(300, UI.Win.AbsoluteSize.X / math.max(0.1, UI.HScale.Scale))
-        local winH = math.max(200, UI.Win.AbsoluteSize.Y / math.max(0.1, UI.HScale.Scale))
-        local x = math.clamp(pos.X + size.X - wpx, 10, winW - wpx - 10)
-        local y = pos.Y + size.Y + 5
-        if y + h > winH - 10 then y = math.max(10, pos.Y - h - 5) end
+        local rowH = 38
+        local h = math.min(n * (rowH + 2) + 12, 260)
+        local wpx = math.max(size.X, 248)
+        local winW = math.max(320, UI.Win.AbsoluteSize.X / math.max(0.1, UI.HScale.Scale))
+        local winH = math.max(220, UI.Win.AbsoluteSize.Y / math.max(0.1, UI.HScale.Scale))
+        local x = math.clamp(pos.X + size.X - wpx, 12, winW - wpx - 12)
+        local y = pos.Y + size.Y + 6
+        if y + h > winH - 12 then y = math.max(12, pos.Y - h - 6) end
 
         local pop = new("ScrollingFrame", {
-            BackgroundColor3 = TH.Pop, Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(wpx, 0),
-            ScrollBarThickness = 3, ScrollBarImageColor3 = TH.Dim, CanvasSize = UDim2.fromOffset(0, n * 34 + 10), ZIndex = 110, ClipsDescendants = true,
+            BackgroundColor3 = TH.Pop, BackgroundTransparency = 0.03, Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(wpx, 0),
+            ScrollBarThickness = 3, ScrollBarImageColor3 = TH.Dim, CanvasSize = UDim2.fromOffset(0, n * (rowH + 2) + 12), ZIndex = 110, ClipsDescendants = true, Active = true,
         }, UI.Overlay)
-        corner(pop, 10)
-        bindA(stroke(pop, TH.Accent, 1.3, 0.25), "Color")
-        pad(pop, 5, 5, 5, 5)
+        corner(pop, 12)
+        bindA(stroke(pop, TH.Accent, 1.5, 0.18), "Color")
+        pad(pop, 6, 6, 6, 6)
         vlist(pop, 2)
         for _, o in ipairs(options) do
             local sel = o[2] == current
-            local it = new("TextButton", {AutoButtonColor = false, BackgroundColor3 = sel and TH.Accent or TH.Hover, BackgroundTransparency = sel and 0.68 or 1, Size = UDim2.new(1, 0, 0, 32), Text = "", ZIndex = 111}, pop)
-            corner(it, 7)
+            local it = new("TextButton", {
+                AutoButtonColor = false, BackgroundColor3 = sel and (o[4] or TH.Accent) or TH.Hover,
+                BackgroundTransparency = sel and 0.72 or 1, Size = UDim2.new(1, 0, 0, rowH), Text = "", ZIndex = 111,
+            }, pop)
+            corner(it, 8)
+            if sel then
+                local selBar = new("Frame", {BackgroundColor3 = o[4] or TH.Accent, Size = UDim2.fromOffset(3, 22), Position = UDim2.fromOffset(2, 8), ZIndex = 112}, it)
+                corner(selBar, 2)
+            end
             local tagTxt = o[3] and tx(o[3]) or nil
-            local rightPad = tagTxt and 74 or 28
-            Txt(it, tx(o[1]), 12, sel and TH.WBold or TH.WMed, sel and TH.Text or TH.Sub, {Position = UDim2.fromOffset(10, 0), Size = UDim2.new(1, -(rightPad + 12), 1, 0), ZIndex = 112})
+            local rightPad = tagTxt and 82 or 28
+            Txt(it, tx(o[1]), 12, sel and TH.WBold or TH.WSemi, sel and TH.Text or TH.Sub, {
+                Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -(rightPad + 12), 1, 0), ZIndex = 112,
+            })
             if tagTxt then
-                local chip = new("Frame", {BackgroundColor3 = o[4] or TH.Green, BackgroundTransparency = 0.78, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, sel and -24 or -6, 0.5, 0), Size = UDim2.fromOffset(52, 18), ZIndex = 112}, it)
-                corner(chip, 5)
+                local chip = new("Frame", {
+                    BackgroundColor3 = o[4] or TH.Green, BackgroundTransparency = 0.76,
+                    AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, sel and -26 or -8, 0.5, 0), Size = UDim2.fromOffset(58, 20), ZIndex = 112,
+                }, it)
+                corner(chip, 6)
+                stroke(chip, o[4] or TH.Green, 1, 0.45)
                 Txt(chip, tagTxt, 10, TH.WBold, o[4] or TH.Green, {Size = UDim2.fromScale(1, 1), TextXAlignment = TH.XC, ZIndex = 113})
             end
             if sel then
-                Txt(it, "✓", 12, TH.WBold, TH.Accent, {AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 0), Size = UDim2.fromOffset(16, 32), TextXAlignment = TH.XC, ZIndex = 112})
+                Txt(it, "✓", 13, TH.WBold, o[4] or TH.Accent, {AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 0), Size = UDim2.fromOffset(18, rowH), TextXAlignment = TH.XC, ZIndex = 112})
             end
-            track(it.MouseEnter:Connect(function() tw(it, 0.1, {BackgroundTransparency = sel and 0.56 or 0.55}) end))
-            track(it.MouseLeave:Connect(function() tw(it, 0.1, {BackgroundTransparency = sel and 0.68 or 1}) end))
-            onTap(it, function() closePopups() pcall(onPick, o[2]) end)
+            track(it.MouseEnter:Connect(function() tw(it, 0.1, {BackgroundTransparency = sel and 0.6 or 0.55}) end))
+            track(it.MouseLeave:Connect(function() tw(it, 0.1, {BackgroundTransparency = sel and 0.72 or 1}) end))
+            onTap(it, function() closePopups() pcall(onPick, o[2], o[1]) end)
         end
-        tw(pop, 0.2, {Size = UDim2.fromOffset(wpx, h)}, Enum.EasingStyle.Back)
+        tw(pop, 0.22, {Size = UDim2.fromOffset(wpx, h)}, Enum.EasingStyle.Back)
     end
 
     function W.Dropdown(body, P, labelVal, key, options, onChange, ddW)
-        ddW = ddW or 172
-        local row = new("Frame", {BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 42), ZIndex = 16}, body)
+        ddW = ddW or 184
+        local row = new("Frame", {BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 44), ZIndex = 16}, body)
         rowLabel(row, labelVal, nil, ddW)
-        local btn = new("TextButton", {Text = "", AutoButtonColor = false, BackgroundColor3 = TH.Row, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(ddW, 30), ZIndex = 16}, row)
-        corner(btn, 8)
-        local bst = stroke(btn, TH.Stroke, 1, 0.25)
-        local vt = Txt(btn, "", 12, TH.WSemi, TH.Text, {Position = UDim2.fromOffset(10, 0), Size = UDim2.new(1, -28, 1, 0), ZIndex = 17})
-        Txt(btn, "▾", 11, TH.WBold, TH.Sub, {AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 0), Size = UDim2.fromOffset(12, 30), TextXAlignment = TH.XC, ZIndex = 17})
+        local btn = new("TextButton", {Text = "", AutoButtonColor = false, BackgroundColor3 = TH.Row, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(ddW, 32), ZIndex = 16}, row)
+        corner(btn, 9)
+        local bst = stroke(btn, TH.Stroke, 1.1, 0.22)
+        local vt = Txt(btn, "", 12, TH.WSemi, TH.Text, {Position = UDim2.fromOffset(10, 0), Size = UDim2.new(1, -38, 1, 0), ZIndex = 17})
+        local chevBox = new("Frame", {BackgroundColor3 = TH.Hover, BackgroundTransparency = 0.25, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -5, 0.5, 0), Size = UDim2.fromOffset(22, 22), ZIndex = 17}, btn)
+        corner(chevBox, 6)
+        local chevSt = stroke(chevBox, TH.Stroke, 1, 0.35)
+        local chevTxt = Txt(chevBox, "v", 11, TH.WBold, TH.Accent, {Size = UDim2.fromScale(1, 1), TextXAlignment = TH.XC, ZIndex = 18})
+        bindA(chevTxt, "TextColor3")
         local function getOpts()
             if type(options) == "function" then
                 local ok, r = pcall(options)
@@ -971,15 +1084,23 @@ local function main()
         end
         refresh()
         UI.Refreshers[#UI.Refreshers + 1] = refresh
-        track(btn.MouseEnter:Connect(function() tw(btn, 0.12, {BackgroundColor3 = TH.Hover}) tw(bst, 0.12, {Color = TH.Accent, Transparency = 0.2}) end))
-        track(btn.MouseLeave:Connect(function() tw(btn, 0.12, {BackgroundColor3 = TH.Row}) tw(bst, 0.12, {Color = TH.Stroke, Transparency = 0.25}) end))
+        track(btn.MouseEnter:Connect(function()
+            tw(btn, 0.12, {BackgroundColor3 = TH.Hover})
+            tw(bst, 0.12, {Color = TH.Accent, Transparency = 0.15})
+            tw(chevSt, 0.12, {Color = TH.Accent, Transparency = 0.2})
+        end))
+        track(btn.MouseLeave:Connect(function()
+            tw(btn, 0.12, {BackgroundColor3 = TH.Row})
+            tw(bst, 0.12, {Color = TH.Stroke, Transparency = 0.22})
+            tw(chevSt, 0.12, {Color = TH.Stroke, Transparency = 0.35})
+        end))
         onTap(btn, function()
             local fresh = getOpts()
-            openList(btn, fresh, Cfg[key], function(v)
+            openList(btn, fresh, Cfg[key], function(v, lab)
                 Cfg[key] = v
                 refresh()
                 markDirty()
-                if onChange then task.spawn(function() pcall(onChange, v) end) end
+                if onChange then task.spawn(function() pcall(onChange, v, lab) end) end
             end)
         end)
         regRow(P, row, labelVal)
@@ -1267,7 +1388,7 @@ local function main()
         return key, disp, endsAt
     end
 
-    -- Read-only lookup ONLY for mapping live PlayerGui tab names back to exact server banner IDs
+    -- Read-only lookup ONLY for mapping live PlayerGui banner names/IDs when Defs is unavailable
     local TAB_NAME_TO_ID = {
         ["THE GOLDEN AGE"]    = "goldenage",
         ["CLOVER RIVALS"]     = "cloverrivals",
@@ -1276,6 +1397,8 @@ local function main()
         ["THE GREAT TOMB"]    = "greattomb",
         ["ADOLLA BURST"]      = "adolla",
     }
+    local TAB_ID_TO_NAME = {}
+    for k, v in pairs(TAB_NAME_TO_ID) do TAB_ID_TO_NAME[v] = k end
 
     local function cleanBannerTabText(rawTxt)
         local s = string.gsub(string.gsub(tostring(rawTxt or ""), "^%s+", ""), "%s+$", "")
@@ -1287,10 +1410,12 @@ local function main()
         return up, isExplicit
     end
 
-    -- 5-Layer Live Scanner: merges ONLY active banners in the current server + STANDARD!
+    -- 6-Layer Live Scanner: merges ONLY active banners in the current server + STANDARD!
     function Act.scanLiveBanners()
         local out, meta, seen = {}, {}, {}
         local now = Act.serverNow()
+        local GOLD_COL = TH.Yellow
+        local CYAN_COL = Color3.fromRGB(34, 211, 238)
 
         local function pushBanner(id, name, tag, endsAt, tagColor, rawTable)
             if type(id) ~= "string" or id == "" or seen[id] then return end
@@ -1298,7 +1423,7 @@ local function main()
             local rem = (endsAt and endsAt > now) and fmtRemain(endsAt - now) or nil
             local badge = tag or (rem and rem or "LIVE")
             meta[id] = {id = id, name = name or id, ends = endsAt, raw = rawTable, badge = badge, isStd = (id == "__standard__")}
-            out[#out + 1] = {name or id, id, badge, tagColor or TH.Yellow}
+            out[#out + 1] = {name or id, id, badge, tagColor or GOLD_COL}
         end
 
         -- Layer 1: BannerUI.Live()
@@ -1309,7 +1434,7 @@ local function main()
                     if type(v) == "table" and v.id then
                         local ends = Act.bannerEndsAt(v)
                         local rem = (ends and ends > now) and fmtRemain(ends - now) or "LIVE"
-                        pushBanner(v.id, v.name or string.upper(v.id), rem, ends, TH.Yellow, v)
+                        pushBanner(v.id, v.name or string.upper(v.id), rem, ends, GOLD_COL, v)
                     end
                 end
             end
@@ -1324,7 +1449,7 @@ local function main()
                         if type(v) == "table" and v.id and Act.isBannerLive(v, now) then
                             local ends = Act.bannerEndsAt(v)
                             local rem = (ends and ends > now) and fmtRemain(ends - now) or "LIVE"
-                            pushBanner(v.id, v.name or string.upper(v.id), rem, ends, TH.Yellow, v)
+                            pushBanner(v.id, v.name or string.upper(v.id), rem, ends, GOLD_COL, v)
                         end
                     end
                 end
@@ -1336,39 +1461,86 @@ local function main()
         local themedEnds = tonumber(Svc.RS:GetAttribute("ThemedEnds")) or 0
         if type(themedId) == "string" and themedId ~= "" and themedEnds > now then
             local bDef = G.Defs and G.Defs.BannerById and G.Defs.BannerById[themedId]
-            local nm = (bDef and bDef.name) or string.upper(themedId)
-            pushBanner(themedId, nm, fmtRemain(themedEnds - now), themedEnds, TH.Yellow, bDef)
+            local nm = (bDef and bDef.name) or TAB_ID_TO_NAME[themedId] or string.upper(themedId)
+            pushBanner(themedId, nm, fmtRemain(themedEnds - now), themedEnds, GOLD_COL, bDef)
         end
 
-        -- Layer 4: Live PlayerGui Summon tab bar (locates exact sibling tabs beside "STANDARD" & "ALL FIGHTERS" + explicit LIMITED/FEATURED fallback)
+        -- Layer 4: Live PlayerGui Roll Window Inspector (Banner attributes + UIKit.tabs siblings)
         local pg = LP:FindFirstChild("PlayerGui")
         if pg then
-            local rollWin = pg:FindFirstChild("Roll", true)
+            local rollWin = nil
+            for _, d in ipairs(pg:GetDescendants()) do
+                if d.Name == "Roll" and d:GetAttribute("Window") == true then
+                    rollWin = d
+                    break
+                end
+            end
+            if not rollWin then
+                for _, d in ipairs(pg:GetDescendants()) do
+                    if d.Name == "Roll" and d:IsA("GuiObject") and d:FindFirstChild("LimitedPage", true) then
+                        rollWin = d
+                        break
+                    end
+                end
+            end
+            if not rollWin then rollWin = pg:FindFirstChild("Roll", true) end
+
             local roots = rollWin and {rollWin} or {pg}
+
+            -- 4A: Check exact BannerUI.BuildPage("Banner" attribute) containers
+            for _, root in ipairs(roots) do
+                for _, d in ipairs(root:GetDescendants()) do
+                    local attrId = nil
+                    pcall(function() attrId = d:GetAttribute("Banner") end)
+                    if type(attrId) == "string" and attrId ~= "" and not seen[attrId] then
+                        local bDef = G.Defs and G.Defs.BannerById and G.Defs.BannerById[attrId]
+                        local nm = (bDef and bDef.name) or TAB_ID_TO_NAME[attrId] or string.upper(attrId)
+                        local ends = bDef and Act.bannerEndsAt(bDef) or nil
+                        local rem = (ends and ends > now) and fmtRemain(ends - now) or nil
+                        if not rem then
+                            for _, sub in ipairs(d:GetDescendants()) do
+                                if sub:IsA("TextLabel") and type(sub.Text) == "string" then
+                                    local t = string.upper(sub.Text)
+                                    if string.match(t, "^%d+D%s+%d+H") or string.match(t, "^%d+H%s+%d+M") or string.match(t, "^%d+:%d+$") then
+                                        rem = sub.Text
+                                        break
+                                    end
+                                end
+                            end
+                        end
+                        pushBanner(attrId, nm, rem or "LIVE", ends, GOLD_COL, bDef)
+                    end
+                end
+            end
+
+            -- 4B: Locate exact UIKit.tabs sibling row beside "STANDARD"
             local skipWords = {["STANDARD"] = true, ["ALL FIGHTERS"] = true, ["SUMMON FIGHTERS"] = true, ["NEXT UP"] = true, ["SHOW ODDS"] = true, ["HIDE ODDS"] = true, ["AUTO SUMMON"] = true}
             local tabBar = nil
             for _, root in ipairs(roots) do
                 for _, obj in ipairs(root:GetDescendants()) do
                     if obj:IsA("TextLabel") and type(obj.Text) == "string" then
                         local cTxt = string.upper(string.gsub(string.gsub(obj.Text, "^%s+", ""), "%s+$", ""))
-                        if cTxt == "STANDARD" and obj.Parent and obj.Parent:IsA("GuiButton") and obj.Parent.Parent and obj.Parent.Parent.Parent then
-                            tabBar = obj.Parent.Parent.Parent
-                            break
+                        if cTxt == "STANDARD" then
+                            local btn = obj:FindFirstAncestorWhichIsA("GuiButton") or obj.Parent
+                            if btn and btn.Parent then
+                                tabBar = btn.Parent
+                                break
+                            end
                         end
                     end
                 end
                 if tabBar then break end
             end
 
-            local scanTarget = tabBar and {tabBar} or roots
-            for _, root in ipairs(scanTarget) do
+            local scanRoots = tabBar and {tabBar, rollWin or pg} or roots
+            for rIdx, root in ipairs(scanRoots) do
+                local strictTab = (tabBar ~= nil and rIdx == 1)
                 for _, obj in ipairs(root:GetDescendants()) do
                     if (obj:IsA("TextLabel") or obj:IsA("TextButton")) and type(obj.Text) == "string" and obj.Text ~= "" then
-                        local p = obj.Parent
-                        local isTabCandidate = (tabBar ~= nil and p and p:IsA("GuiButton")) or obj:IsA("TextButton") or (p and p:IsA("ImageButton"))
-                        if isTabCandidate or rollWin == nil then
-                            local clean, explicit = cleanBannerTabText(obj.Text)
-                            if clean ~= "" and not skipWords[clean] and (tabBar ~= nil or explicit or (p and p:IsA("ImageButton") and not string.find(clean, "GEMS") and not string.find(clean, "PASS") and not string.find(clean, "MYTHIC") and not string.find(clean, "PITY") and not string.find(clean, "LUCK") and string.len(clean) >= 4)) then
+                        local clean, explicit = cleanBannerTabText(obj.Text)
+                        if clean ~= "" and not skipWords[clean] and (strictTab or explicit) then
+                            local pBtn = obj:FindFirstAncestorWhichIsA("GuiButton") or obj.Parent
+                            if not strictTab or (pBtn and pBtn.Parent == tabBar) then
                                 local foundId, foundTable, foundName = nil, nil, clean
                                 if G.Defs and type(G.Defs.Banners) == "table" then
                                     for _, bn in pairs(G.Defs.Banners) do
@@ -1380,13 +1552,13 @@ local function main()
                                 end
                                 if not foundId and TAB_NAME_TO_ID[clean] then
                                     foundId = TAB_NAME_TO_ID[clean]
-                                elseif not foundId and (tabBar ~= nil or explicit) then
+                                elseif not foundId and (strictTab or explicit) then
                                     foundId = string.lower(string.gsub(clean, "%W+", ""))
                                 end
                                 if foundId and not seen[foundId] then
                                     local ends = foundTable and Act.bannerEndsAt(foundTable) or nil
                                     local rem = (ends and ends > now) and fmtRemain(ends - now) or "LIVE"
-                                    pushBanner(foundId, foundName, rem, ends, TH.Yellow, foundTable)
+                                    pushBanner(foundId, foundName, rem, ends, GOLD_COL, foundTable)
                                 end
                             end
                         end
@@ -1400,7 +1572,7 @@ local function main()
         local fRem = (fEnds and fEnds > now) and fmtRemain(fEnds - now) or "20m"
         local stdLabel = fKey and ("STANDARD • " .. tostring(fName)) or "STANDARD"
         meta["__standard__"] = {id = "__standard__", name = stdLabel, shortName = "STANDARD", ends = fEnds, badge = fRem, featuredKey = fKey, featuredName = fName, isStd = true}
-        out[#out + 1] = {stdLabel, "__standard__", fRem, TH.Cyan}
+        out[#out + 1] = {stdLabel, "__standard__", fRem, CYAN_COL}
 
         local sigParts = {}
         for _, item in ipairs(out) do sigParts[#sigParts + 1] = item[2] .. ":" .. item[1] end
@@ -1424,18 +1596,14 @@ local function main()
     end
 
     function Act.refreshBanners(manual)
-        -- Also re-probe Defs/BannerUI quickly if not captured yet
-        if (not G.Defs or not G.BannerUI) and type(getgc) == "function" then
-            pcall(function()
-                for _, v in ipairs(getgc(true)) do
-                    if type(v) == "table" then
-                        if not G.Defs and type(rawget(v, "Banners")) == "table" and type(rawget(v, "Chars")) == "table" and type(rawget(v, "BannerLive")) == "function" then
-                            G.Defs = v
-                        elseif not G.BannerUI and type(rawget(v, "Live")) == "function" and type(rawget(v, "FeaturedNow")) == "function" and type(rawget(v, "TierId")) == "function" then
-                            G.BannerUI = v
-                        end
-                    end
-                    if G.Defs and G.BannerUI then break end
+        harvestGame(false)
+        if not G.Defs or not G.BannerUI then
+            task.spawn(function()
+                harvestGame(true)
+                if Env.Alive then
+                    Act.scanLiveBanners()
+                    runRefreshers()
+                    if type(UI.RebuildBannerDeck) == "function" then pcall(UI.RebuildBannerDeck) end
                 end
             end)
         end
@@ -1457,16 +1625,13 @@ local function main()
             end
             if UI.MiniRefBtn and UI.MiniRefBtn.Parent then
                 local mb = UI.MiniRefBtn
-                mb.Text = tx(L("✓ " .. #list .. " Live", "✓ " .. #list .. " ตู้"))
+                mb.Text = tx(L("✓ " .. #list .. " Live", "✓ พบ " .. #list .. " ตู้"))
                 task.delay(2.2, function()
-                    if mb.Parent then mb.Text = tx(L("🔄 Refresh", "🔄 รีเฟรชตู้")) end
+                    if mb.Parent then mb.Text = tx(L("🔄 Refresh Live", "🔄 รีเฟรชตู้สด")) end
                 end)
             end
-            notify(
-                L("Banners Synced (" .. #list .. ")", "รีเฟรชตู้สำเร็จ (" .. #list .. " ตู้)"),
-                L("Active: " .. summary, "ตู้ที่มีตอนนี้: " .. summary) .. (changed and tx(L(" • Updated", " • อัปเดตแล้ว")) or ""),
-                "ok"
-            )
+            local toastBody = tx(L("Active (" .. #list .. "): ", "เปิดอยู่ตอนนี้ (" .. #list .. " ตู้): ")) .. summary .. (changed and tx(L(" • Updated", " • อัปเดตแล้ว")) or "")
+            notify(L("Banners Synced", "รีเฟรชตู้สำเร็จ"), toastBody, "ok")
         end
         return list
     end
@@ -2171,7 +2336,7 @@ local function main()
             for i, m in ipairs(Cfg.Priority) do
                 local row = new("Frame", {BackgroundColor3 = TH.Row, Size = UDim2.new(1, 0, 0, 34), ZIndex = 16}, list)
                 corner(row, 8)
-                Txt(row, "⋮⋮", 12, TH.WBold, TH.Dim, {Position = UDim2.fromOffset(10, 0), Size = UDim2.fromOffset(14, 34), ZIndex = 17})
+                Txt(row, "::", 12, TH.WBold, TH.Dim, {Position = UDim2.fromOffset(10, 0), Size = UDim2.fromOffset(14, 34), ZIndex = 17})
                 Txt(row, tostring(i), 12, TH.WSemi, TH.Sub, {Position = UDim2.fromOffset(30, 0), Size = UDim2.fromOffset(16, 34), ZIndex = 17})
                 Txt(row, tx(Sched.Name[m]), 13, TH.WMed, Cfg.PrioOn[m] and TH.Text or TH.Dim, {Position = UDim2.fromOffset(52, 0), Size = UDim2.new(1, -150, 1, 0), ZIndex = 17})
                 local chk = new("TextButton", {
@@ -2179,8 +2344,10 @@ local function main()
                     BackgroundColor3 = Cfg.PrioOn[m] and TH.Accent or TH.Off, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -66, 0.5, 0), Size = UDim2.fromOffset(18, 18), ZIndex = 17,
                 }, row)
                 corner(chk, 5)
-                local up = new("TextButton", {Text = "▲", AutoButtonColor = false, BackgroundTransparency = 1, FontFace = F(TH.WBold), TextSize = 10, TextColor3 = i > 1 and TH.Text or TH.Dim, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -34, 0.5, 0), Size = UDim2.fromOffset(24, 26), ZIndex = 17}, row)
-                local dn = new("TextButton", {Text = "▼", AutoButtonColor = false, BackgroundTransparency = 1, FontFace = F(TH.WBold), TextSize = 10, TextColor3 = i < #Cfg.Priority and TH.Text or TH.Dim, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(24, 26), ZIndex = 17}, row)
+                local up = new("TextButton", {Text = "^", AutoButtonColor = false, BackgroundColor3 = TH.Panel, BackgroundTransparency = 0.2, FontFace = F(TH.WBold), TextSize = 11, TextColor3 = i > 1 and TH.Text or TH.Dim, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -35, 0.5, 0), Size = UDim2.fromOffset(22, 22), ZIndex = 17}, row)
+                corner(up, 5)
+                local dn = new("TextButton", {Text = "v", AutoButtonColor = false, BackgroundColor3 = TH.Panel, BackgroundTransparency = 0.2, FontFace = F(TH.WBold), TextSize = 11, TextColor3 = i < #Cfg.Priority and TH.Text or TH.Dim, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -9, 0.5, 0), Size = UDim2.fromOffset(22, 22), ZIndex = 17}, row)
+                corner(dn, 5)
                 onTap(chk, function() Cfg.PrioOn[m] = not Cfg.PrioOn[m] markDirty() renderPrio() end)
                 onTap(up, function() if i > 1 then Cfg.Priority[i], Cfg.Priority[i - 1] = Cfg.Priority[i - 1], Cfg.Priority[i] markDirty() renderPrio() end end)
                 onTap(dn, function() if i < #Cfg.Priority then Cfg.Priority[i], Cfg.Priority[i + 1] = Cfg.Priority[i + 1], Cfg.Priority[i] markDirty() renderPrio() end end)
@@ -2312,26 +2479,32 @@ local function main()
     safePage("Summon", function()
         local P = newPage("summon", "✨", L("Summon", "สุ่มกาชา"), L("Live active banners showcase (only what exists in server right now + Standard).", "แสดงเฉพาะตู้ที่มีอยู่จริงในเกมตอนนี้ กดเลือกบนการ์ดหรือรีเฟรชได้ตลอด"), function() return tostring(#Rt.LiveBanners) .. " " .. tx(L("Banners", "ตู้")) end)
 
-        -- LIVE BANNER SHOWCASE DECK (Full-width interactive cards + Header Refresh!)
-        local deckCard = new("Frame", {BackgroundColor3 = TH.Panel, BackgroundTransparency = 0.08, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = TH.AY, ClipsDescendants = true, ZIndex = 15}, P.full)
-        corner(deckCard, 13)
-        stroke(deckCard, TH.Stroke, 1, 0.14)
+        -- LIVE BANNER SHOWCASE DECK (Explicit height computation — zero collapse, unmistakable selection!)
+        local deckCard = new("Frame", {BackgroundColor3 = TH.Panel, BackgroundTransparency = 0.06, Size = UDim2.new(1, 0, 0, 134), ClipsDescendants = true, ZIndex = 15}, P.full)
+        corner(deckCard, 14)
+        bindA(stroke(deckCard, TH.Stroke, 1.1, 0.14), "Color")
+        local dTopLine = new("Frame", {BackgroundColor3 = Color3.new(1, 1, 1), Size = UDim2.new(1, 0, 0, 2), ZIndex = 17}, deckCard)
+        bindA(new("UIGradient", {}, dTopLine), "Color", "prism")
         vlist(deckCard, 0)
-        local dHead = new("Frame", {BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 38), ZIndex = 16}, deckCard)
-        Txt(dHead, L("⚡ ACTIVE BANNERS IN SERVER RIGHT NOW (TAP TO SELECT)", "⚡ ตู้กาชาที่เปิดอยู่จริงในเซิร์ฟเวอร์ตอนนี้ (แตะเพื่อเลือก)"), 11, TH.WBold, TH.Sub, {Position = UDim2.fromOffset(14, 0), Size = UDim2.new(1, -150, 1, 0), ZIndex = 16})
+
+        local dHead = new("Frame", {BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 42), ZIndex = 16}, deckCard)
+        Txt(dHead, L("⚡ LIVE SERVER BANNERS (CLICK CARD TO SWITCH)", "⚡ ตู้กาชาที่เปิดอยู่จริงตอนนี้ (แตะการ์ดด้านล่างเพื่อสลับตู้)"), 11, TH.WBold, TH.Text, {Position = UDim2.fromOffset(14, 0), Size = UDim2.new(1, -158, 1, 0), ZIndex = 16})
         local miniRef = new("TextButton", {
-            AutoButtonColor = false, BackgroundColor3 = TH.Row, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0),
-            Size = UDim2.fromOffset(124, 24), FontFace = F(TH.WBold), TextSize = 11, TextColor3 = TH.Text, ZIndex = 17,
+            AutoButtonColor = false, BackgroundColor3 = Color3.new(1, 1, 1), AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0),
+            Size = UDim2.fromOffset(134, 26), FontFace = F(TH.WBold), TextSize = 11, TextColor3 = Color3.new(1, 1, 1), ZIndex = 17,
         }, dHead)
-        corner(miniRef, 7)
-        bindA(stroke(miniRef, TH.Accent, 1, 0.35), "Color")
-        bindT(miniRef, L("🔄 Refresh", "🔄 รีเฟรชตู้"))
+        corner(miniRef, 8)
+        bindA(new("UIGradient", {Rotation = 15}, miniRef), "Color", "seq")
+        stroke(miniRef, Color3.new(1, 1, 1), 1, 0.6)
+        bindT(miniRef, L("🔄 Refresh Live", "🔄 รีเฟรชตู้สด"))
+        track(miniRef.MouseEnter:Connect(function() tw(miniRef, 0.12, {BackgroundTransparency = 0.15}) end))
+        track(miniRef.MouseLeave:Connect(function() tw(miniRef, 0.12, {BackgroundTransparency = 0}) end))
         onTap(miniRef, function() Act.refreshBanners(true) end)
         UI.MiniRefBtn = miniRef
 
-        local deckGrid = new("Frame", {BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = TH.AY, ZIndex = 16}, deckCard)
+        local deckGrid = new("Frame", {BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 88), ZIndex = 16}, deckCard)
         pad(deckGrid, 2, 12, 12, 12)
-        local dGridLay = new("UIGridLayout", {CellSize = UDim2.new(0.5, -5, 0, 58), CellPadding = UDim2.fromOffset(10, 10), SortOrder = Enum.SortOrder.LayoutOrder}, deckGrid)
+        local dGridLay = new("UIGridLayout", {CellSize = UDim2.new(0.5, -5, 0, 74), CellPadding = UDim2.fromOffset(10, 10), SortOrder = Enum.SortOrder.LayoutOrder}, deckGrid)
 
         local function rebuildBannerDeck()
             if not deckGrid or not deckGrid.Parent then return end
@@ -2339,48 +2512,72 @@ local function main()
                 if c:IsA("GuiObject") then c:Destroy() end
             end
             local list = #Rt.LiveBanners > 0 and Rt.LiveBanners or Act.scanLiveBanners()
-            local count = math.max(1, #list)
-            dGridLay.CellSize = (count == 1) and UDim2.new(1, 0, 0, 58) or UDim2.new(0.5, -5, 0, 58)
+            local cols = (#list >= 2) and 2 or 1
+            local cardH = 74
+            local rows = math.max(1, math.ceil(#list / cols))
+            local gridH = rows * cardH + math.max(0, rows - 1) * 10 + 16
+            dGridLay.CellSize = (cols == 1) and UDim2.new(1, 0, 0, cardH) or UDim2.new(0.5, -5, 0, cardH)
+            deckGrid.Size = UDim2.new(1, 0, 0, gridH)
+            deckCard.Size = UDim2.new(1, 0, 0, 44 + gridH)
+
             for _, item in ipairs(list) do
                 local bName, bId, bBadge, bCol = item[1], item[2], item[3], item[4] or TH.Accent
                 local isSel = (Cfg.Banner == bId)
                 local bCard = new("TextButton", {
                     Text = "", AutoButtonColor = false, BackgroundColor3 = isSel and bCol or TH.Row,
-                    BackgroundTransparency = isSel and 0.80 or 0.1,
-                    Size = UDim2.fromOffset(100, 58), ZIndex = 16,
+                    BackgroundTransparency = isSel and 0.80 or 0.08,
+                    Size = UDim2.fromOffset(120, cardH), ClipsDescendants = true, ZIndex = 16,
                 }, deckGrid)
-                corner(bCard, 10)
-                stroke(bCard, isSel and bCol or TH.Stroke, isSel and 1.6 or 1, isSel and 0.1 or 0.3)
+                corner(bCard, 11)
+                local bst = stroke(bCard, isSel and bCol or TH.Stroke, isSel and 1.8 or 1.1, isSel and 0.08 or 0.25)
 
-                local tagCol = bCol
-                local tag = new("Frame", {BackgroundColor3 = tagCol, BackgroundTransparency = 0.78, Position = UDim2.fromOffset(10, 8), Size = UDim2.fromOffset(66, 16), ZIndex = 17}, bCard)
+                local accentBar = new("Frame", {BackgroundColor3 = bCol, Size = UDim2.fromOffset(3, 52), Position = UDim2.fromOffset(4, 11), ZIndex = 17}, bCard)
+                corner(accentBar, 2)
+
+                local tag = new("Frame", {BackgroundColor3 = bCol, BackgroundTransparency = 0.78, Position = UDim2.fromOffset(14, 9), Size = UDim2.fromOffset(74, 17), ZIndex = 17}, bCard)
                 corner(tag, 5)
-                Txt(tag, (bId == "__standard__") and "STANDARD" or "LIMITED", 9, TH.WBold, tagCol, {Size = UDim2.fromScale(1, 1), TextXAlignment = TH.XC, ZIndex = 18})
+                stroke(tag, bCol, 1, 0.5)
+                Txt(tag, (bId == "__standard__") and "STANDARD" or "LIMITED", 9, TH.WBold, bCol, {Size = UDim2.fromScale(1, 1), TextXAlignment = TH.XC, ZIndex = 18})
 
-                local tmPill = new("TextLabel", {
-                    BackgroundTransparency = 1, FontFace = F(TH.WBold), TextSize = 10, TextColor3 = isSel and TH.Text or TH.Sub,
-                    Text = tostring(bBadge or "LIVE"), TextXAlignment = TH.XR,
-                    AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 8), Size = UDim2.fromOffset(80, 16), ZIndex = 17,
+                Txt(bCard, tostring(bBadge or "LIVE"), 10, TH.WBold, isSel and TH.Text or TH.Sub, {
+                    AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 9), Size = UDim2.fromOffset(90, 17), TextXAlignment = TH.XR, ZIndex = 17,
+                })
+
+                Txt(bCard, tostring(bName), 13, TH.WBold, TH.Text, {Position = UDim2.fromOffset(14, 30), Size = UDim2.new(1, -24, 0, 19), ZIndex = 17})
+
+                local actPill = new("Frame", {
+                    BackgroundColor3 = isSel and bCol or TH.Panel, BackgroundTransparency = isSel and 0.25 or 0.15,
+                    AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -10, 1, -7), Size = UDim2.fromOffset(102, 18), ZIndex = 17,
                 }, bCard)
-                if isSel then tmPill.Text = "✓ " .. tmPill.Text end
+                corner(actPill, 6)
+                stroke(actPill, isSel and bCol or TH.Stroke, 1, isSel and 0.2 or 0.35)
+                Txt(actPill, isSel and L("✓ ACTIVE", "✓ กำลังเลือกใช้") or L("SWITCH >", "กดสลับตู้ >"), 10, TH.WBold, isSel and Color3.new(1, 1, 1) or TH.Sub, {
+                    Size = UDim2.fromScale(1, 1), TextXAlignment = TH.XC, ZIndex = 18,
+                })
 
-                Txt(bCard, tostring(bName), 13, TH.WBold, TH.Text, {Position = UDim2.fromOffset(10, 29), Size = UDim2.new(1, -20, 0, 20), ZIndex = 17})
-
+                track(bCard.MouseEnter:Connect(function()
+                    if not isSel then tw(bCard, 0.12, {BackgroundTransparency = 0.0}) tw(bst, 0.12, {Color = bCol, Transparency = 0.2}) end
+                end))
+                track(bCard.MouseLeave:Connect(function()
+                    if not isSel then tw(bCard, 0.12, {BackgroundTransparency = 0.08}) tw(bst, 0.12, {Color = TH.Stroke, Transparency = 0.25}) end
+                end))
                 onTap(bCard, function()
                     Cfg.Banner = bId
                     markDirty()
                     runRefreshers()
                     rebuildBannerDeck()
+                    notify(L("Banner Selected", "เลือกตู้กาชาแล้ว"), tx(L("Pulling from: ", "ตั้งตู้สำหรับสุ่มเป็น: ")) .. tostring(bName), "ok")
                 end)
             end
         end
         UI.RebuildBannerDeck = rebuildBannerDeck
 
         local bn = W.Card(P.c1, L("LIVE BANNER PICKER", "เลือกตู้กาชาปัจจุบัน"))
-        W.Dropdown(bn, P, L("Active Banner", "ตู้ที่เปิดอยู่ตอนนี้"), "Banner", Opt.banner, function()
+        W.Dropdown(bn, P, L("Active Banner", "ตู้ที่เปิดอยู่ตอนนี้"), "Banner", Opt.banner, function(_, lab)
             runRefreshers()
             rebuildBannerDeck()
-        end, 186)
+            notify(L("Banner Selected", "เลือกตู้กาชาแล้ว"), tx(L("Pulling from: ", "ตั้งตู้สำหรับสุ่มเป็น: ")) .. tostring(lab or Cfg.Banner), "ok")
+        end, 214)
         local _, refBtn = W.Button(bn, P, L("🔄 Refresh Live Banners", "🔄 รีเฟรชตู้ที่มีอยู่ตอนนี้"), function()
             Act.refreshBanners(true)
         end)
@@ -2603,7 +2800,7 @@ local function main()
             return "Unknown"
         end)
         W.Info(ab, P, L("Live hook (getgc)", "ลิงก์ตารางเกม (getgc)"), function() return type(getgc) == "function" and L("Supported", "รองรับ") or L("Not supported", "ไม่รองรับ") end)
-        W.Info(ab, P, L("Edition", "เวอร์ชัน"), function() return "Celestial Aurora OS v5.0" end)
+        W.Info(ab, P, L("Edition", "เวอร์ชัน"), function() return "Celestial Aurora OS v6.0" end)
         W.Button(ab, P, L("Unload Hub", "ปิดฮับ"), function() if GENV.NF_APL then GENV.NF_APL.Cleanup() end end, "danger")
     end)
 
@@ -2674,8 +2871,8 @@ local function main()
         mkLight(3, TH.MacGreen, "+", function() setZoom(not Rt.Zoomed) end)
 
         local grip = new("TextButton", {
-            Text = "◢", AutoButtonColor = false, BackgroundTransparency = 1, FontFace = F(TH.WBold), TextSize = 11,
-            TextColor3 = TH.Dim, Position = UDim2.new(1, -18, 1, -18), Size = UDim2.fromOffset(16, 16), ZIndex = 35,
+            Text = "//", AutoButtonColor = false, BackgroundTransparency = 1, FontFace = F(TH.WBold), TextSize = 11,
+            TextColor3 = TH.Dim, Position = UDim2.new(1, -20, 1, -18), Size = UDim2.fromOffset(18, 16), ZIndex = 35,
         }, UI.Win)
         do
             local res, rStart, rSize = false, nil, nil
@@ -2791,6 +2988,7 @@ local function main()
         onTap(UI.ProfBtn, function()
             closePopups()
             UI.Overlay.Visible = true
+            tw(UI.Catcher, 0.16, {BackgroundTransparency = 0.56})
             local pos, size = relPos(UI.ProfBtn)
             local winW = math.max(300, UI.Win.AbsoluteSize.X / math.max(0.1, UI.HScale.Scale))
             local cardX = math.clamp(pos.X + size.X - 288, 10, winW - 298)
@@ -2954,35 +3152,11 @@ local function main()
         end)
     end
 
-    -- Non-blocking Discovery: getgc(true) FIRST (gets Defs + BannerUI + UI + Data instantly), THEN isolated Shared/Client require!
+    -- Non-blocking Discovery: filtergc/getgc FIRST, then isolated Shared/Client require!
     task.spawn(function()
         G.Remotes = Svc.RS:FindFirstChild("Remotes") or Svc.RS:WaitForChild("Remotes", 10)
         tryHooks()
-
-        if type(getgc) == "function" then
-            pcall(function()
-                for _, v in ipairs(getgc(true)) do
-                    if type(v) == "table" then
-                        if not G.Defs and type(rawget(v, "Banners")) == "table" and type(rawget(v, "Chars")) == "table" and type(rawget(v, "BannerLive")) == "function" then
-                            G.Defs = v
-                            if tonumber(v.DesignSpeed) and v.DesignSpeed > 0 then G.DesignSpeed = v.DesignSpeed end
-                        elseif not G.BannerUI and type(rawget(v, "Live")) == "function" and type(rawget(v, "FeaturedNow")) == "function" and type(rawget(v, "TierId")) == "function" then
-                            G.BannerUI = v
-                        elseif not G.Clock and type(rawget(v, "set")) == "function" and type(rawget(v, "now")) == "function" and rawget(v, "k") ~= nil and rawget(v, "speed") ~= nil then
-                            G.Clock, G.OrigClockSet = v, v.set
-                        elseif not G.UI and type(rawget(v, "data")) == "function" and type(rawget(v, "OnData")) == "function" then
-                            G.UI = v
-                        elseif not G.Field and type(rawget(v, "views")) == "table" and type(rawget(v, "SetTurn")) == "function" then
-                            G.Field = v
-                        elseif not G.Data and rawget(v, "gems") ~= nil and rawget(v, "owned") ~= nil and rawget(v, "team") ~= nil then
-                            G.Data = v
-                        end
-                    end
-                    if G.Defs and G.BannerUI and G.Clock and G.UI and G.Field and G.Data then break end
-                end
-            end)
-        end
-
+        harvestGame(false)
         Act.refreshBanners(false)
 
         local Shared = Svc.RS:FindFirstChild("Shared") or Svc.RS:WaitForChild("Shared", 8)
@@ -3020,10 +3194,12 @@ local function main()
         if Cfg.PauseInf then fire("Setting", "hold", true) end
         if Cfg.InfReset then fire("Setting", "opt", {"waveReset", Cfg.ResetWave}) end
 
-        task.wait(0.6)
-        if Env.Alive then Act.refreshBanners(false) end
-        task.wait(2.0)
-        if Env.Alive then Act.refreshBanners(false) end
+        for _, delaySec in ipairs({0.6, 2.0, 4.5}) do
+            task.wait(delaySec)
+            if not Env.Alive then return end
+            harvestGame(false)
+            Act.refreshBanners(false)
+        end
     end)
 
     local function loop(interval, fn)
@@ -3046,10 +3222,18 @@ local function main()
         if animT - teleAt >= 0.4 then
             teleAt = animT
             pcall(function()
-                if Svc.Stats then
-                    local pingItem = Svc.Stats.Network.ServerStatsItem["Data Ping"]
-                    Rt.PingNow = pingItem and math.floor(pingItem:GetValue()) or 0
+                local ms = nil
+                if type(LP.GetNetworkPing) == "function" then
+                    local p = LP:GetNetworkPing()
+                    if tonumber(p) and p >= 0 then ms = math.floor(p * 1000 + 0.5) end
                 end
+                if (not ms or ms == 0) and Svc.Stats then
+                    local net = Svc.Stats:FindFirstChild("Network")
+                    local ssi = net and net:FindFirstChild("ServerStatsItem")
+                    local pingItem = ssi and ssi:FindFirstChild("Data Ping")
+                    if pingItem then ms = math.floor(pingItem:GetValue() + 0.5) end
+                end
+                if ms then Rt.PingNow = ms end
             end)
             pcall(function()
                 if UI.TeleTxt then UI.TeleTxt.Text = string.format("%d FPS • %dms", Rt.FpsNow, Rt.PingNow) end
@@ -3264,7 +3448,7 @@ local function main()
         Rt.Hook = linked and "LIVE SYNC" or (G.Remotes and "REMOTE MODE" or "LOADING")
         UI.FootDot.BackgroundColor3 = linked and TH.Green or (G.Remotes and TH.Yellow or TH.Red)
         UI.TeleDot.BackgroundColor3 = UI.FootDot.BackgroundColor3
-        UI.FootTxt.Text = Rt.Hook .. "  •  v5.0"
+        UI.FootTxt.Text = Rt.Hook .. "  •  v6.0"
     end)
 
     loop(2, function() if Env.Dirty and Cfg.AutoSave then saveCfg() end end)
@@ -3308,7 +3492,7 @@ local function main()
         end,
     }
 
-    notify(L("NONGFINLAND HUB", "NONGFINLAND HUB"), L("Celestial Aurora OS v5.0 loaded • Press " .. Cfg.ToggleKey .. " to hide", "โหลด Celestial Aurora OS v5.0 แล้ว • กด " .. Cfg.ToggleKey .. " เพื่อซ่อน"), "ok")
+    notify(L("NONGFINLAND HUB", "NONGFINLAND HUB"), L("Celestial Aurora OS v6.0 loaded • Press " .. Cfg.ToggleKey .. " to hide", "โหลด Celestial Aurora OS v6.0 แล้ว • กด " .. Cfg.ToggleKey .. " เพื่อซ่อน"), "ok")
 end
 
 local ok, err = pcall(main)
