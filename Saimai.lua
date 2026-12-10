@@ -410,7 +410,12 @@ function Act.CanAct()
     return true
 end
 
-function Act.CollectCandidates()
+local candCache, candCacheAt = {}, 0
+function Act.CollectCandidates(force)
+    local now = os.clock()
+    if not force and (now - candCacheAt) < 0.12 then
+        return candCache
+    end
     local list = {}
     for _, plr in ipairs(Svc.Players:GetPlayers()) do
         if plr ~= Svc.LP and not (Cfg.IgnoreFriends and Rt.Ignore[plr.Name]) then
@@ -440,6 +445,8 @@ function Act.CollectCandidates()
             end
         end
     end
+    candCache = list
+    candCacheAt = now
     return list
 end
 
@@ -621,15 +628,12 @@ do
                 Rt.StatLabels.SkinKnife.Text = d and d.name or id
             end
         end
-            if type(Act.RefreshSkinsModal) == "function" then
-                pcall(Act.RefreshSkinsModal)
-            end
-            if type(Act.RefreshSkinDropdowns) == "function" then
-                pcall(Act.RefreshSkinDropdowns)
-            end
-            if type(Act.RefreshOverviewCards) == "function" then
-                pcall(Act.RefreshOverviewCards)
-            end
+        if type(Act.RefreshSkinsModal) == "function" then
+            pcall(Act.RefreshSkinsModal)
+        end
+        if type(Act.RefreshOverviewCards) == "function" then
+            pcall(Act.RefreshOverviewCards)
+        end
     end
 
     local function initSkinUnlockEngine()
@@ -653,6 +657,7 @@ do
 
         S = {
             pick = {}, built = {}, slots = {}, hooks = {}, gen = GEN,
+            lastBuildTry = {},
             hitFxMode = (Cfg.SkinHitFxMode == "hit") and "hit" or "kill",
         }
 
@@ -873,6 +878,8 @@ do
             S.slots[slot] = {
                 id = id,
                 model = model,
+                vm = vm,
+                fb = fb,
                 folder = slotFolder,
                 parts = parts,
             }
@@ -913,24 +920,34 @@ do
                 pcall(function() RUN:UnbindFromRenderStep(BIND_NAME) end)
                 return
             end
+            local bPick = S.pick.bat or "default"
+            local kPick = S.pick.knife or "default"
+            if bPick == "default" and kPick == "default" and not S.slots.bat and not S.slots.knife then
+                return
+            end
             local ch = P.Character
+            if not ch then return end
+            local now = os.clock()
             for slot, name in pairs(SLOTS) do
-                local model = ch and ch:FindFirstChild(name)
-                local vm = model and model:FindFirstChild("VisualMesh")
-                local rec = S.slots[slot]
                 local want = S.pick[slot] or "default"
-                local on = want ~= "default"
-
-                if model and vm and vm:IsA("BasePart") then
-                    if on then
+                local rec = S.slots[slot]
+                if want == "default" then
+                    if rec then clearSlotStage(slot) end
+                else
+                    local model = ch:FindFirstChild(name)
+                    if model then
                         if not rec or rec.model ~= model or rec.id ~= want or not (rec.folder and rec.folder.Parent) then
-                            build(slot)
-                            rec = S.slots[slot]
+                            if (now - (S.lastBuildTry[slot] or 0)) >= 0.5 then
+                                S.lastBuildTry[slot] = now
+                                build(slot)
+                                rec = S.slots[slot]
+                            end
                         end
-                        if rec and #rec.parts > 0 then
+                        if rec and rec.vm and rec.vm.Parent and #rec.parts > 0 then
+                            local vm = rec.vm
                             if vm.LocalTransparencyModifier ~= 1 then vm.LocalTransparencyModifier = 1 end
-                            local fb = model:FindFirstChild("ClientVisualMesh")
-                            if fb and fb:IsA("BasePart") and fb.LocalTransparencyModifier ~= 1 then
+                            local fb = rec.fb
+                            if fb and fb.Parent and fb.LocalTransparencyModifier ~= 1 then
                                 fb.LocalTransparencyModifier = 1
                             end
                             local vcf = vm.CFrame
@@ -940,16 +957,9 @@ do
                                 end
                             end
                         end
-                    else
-                        if rec then clearSlotStage(slot) end
-                        if vm.LocalTransparencyModifier ~= 0 then vm.LocalTransparencyModifier = 0 end
-                        local fb = model:FindFirstChild("ClientVisualMesh")
-                        if fb and fb:IsA("BasePart") and fb.LocalTransparencyModifier ~= 0 then
-                            fb.LocalTransparencyModifier = 0
-                        end
+                    elseif rec then
+                        clearSlotStage(slot)
                     end
-                elseif rec then
-                    clearSlotStage(slot)
                 end
             end
         end)
@@ -1148,6 +1158,9 @@ do
 
         for slot in pairs(SLOTS) do
             build(slot)
+        end
+        if type(Act.RefreshSkinDropdowns) == "function" then
+            pcall(Act.RefreshSkinDropdowns)
         end
     end
 
@@ -1392,8 +1405,8 @@ local Window = WindUI:CreateWindow({
     Resizable                   = true,
     SideBarWidth                = 205,
     BackgroundImageTransparency = 0.52,
-    HideSearchBar               = false,
-    ScrollBarEnabled            = true,
+    HideSearchBar               = true,
+    ScrollBarEnabled            = false,
 
     User = {
         Enabled   = true,
@@ -2361,6 +2374,7 @@ Widgets.SkinsStatusPara = tabSkins:Paragraph({
 
 local batChoices, batLabelToId = buildSkinChoices("bat")
 local knifeChoices, knifeLabelToId = buildSkinChoices("knife")
+local refreshingSkinDD = false
 
 local batSkinDD = tabSkins:Dropdown({
     Title     = "เสกสกินไม้พลู (Bat Skin)",
@@ -2370,7 +2384,9 @@ local batSkinDD = tabSkins:Dropdown({
     Multi     = false,
     AllowNone = false,
     Callback  = function(val)
+        if refreshingSkinDD then return end
         local id = batLabelToId[val] or "default"
+        if id == Cfg.SkinBat then return end
         Act.EquipSkin("bat", id)
         Act.Notify("Bat Skin: " .. tostring(val), "sparkles")
     end,
@@ -2384,17 +2400,22 @@ local knifeSkinDD = tabSkins:Dropdown({
     Multi     = false,
     AllowNone = false,
     Callback  = function(val)
+        if refreshingSkinDD then return end
         local id = knifeLabelToId[val] or "default"
+        if id == Cfg.SkinKnife then return end
         Act.EquipSkin("knife", id)
         Act.Notify("Knife Skin: " .. tostring(val), "sparkles")
     end,
 })
 
 function Act.RefreshSkinDropdowns()
+    if refreshingSkinDD then return end
+    refreshingSkinDD = true
     batChoices, batLabelToId = buildSkinChoices("bat")
     knifeChoices, knifeLabelToId = buildSkinChoices("knife")
     pcall(function() batSkinDD:Refresh(batChoices) end)
     pcall(function() knifeSkinDD:Refresh(knifeChoices) end)
+    refreshingSkinDD = false
     Act.RefreshOverviewCards()
 end
 
@@ -2720,6 +2741,9 @@ do
     table.insert(Rt.Conns, Svc.Run.RenderStepped:Connect(function(dt)
         if dt > 0 then fpsAvg = fpsAvg * 0.92 + (1 / dt) * 0.08 end
         if not Rt.Running then return end
+        if not (Cfg.SpeedBoost or Cfg.BatHeadCamLock or Cfg.BatHeadMagnet or Cfg.KnifeLock or Cfg.FistPunchLock) then
+            return
+        end
 
         local ch = Svc.LP.Character
         local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
@@ -2780,7 +2804,7 @@ do
             if type(Act.UpdateTelemetry) == "function" then
                 pcall(Act.UpdateTelemetry, fps, pingMs, upTxt, #Svc.Players:GetPlayers(), Act.GetHeldWeapon())
             end
-            task.wait(0.6)
+            task.wait(2.5)
         end
     end)
 end
