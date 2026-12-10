@@ -1,16 +1,14 @@
 --[[
-    NONGFINLAND HUB  //  CELESTIAL VECTOR OBSIDIAN v8.0 (macOS Edition)
+    NONGFINLAND HUB  //  CELESTIAL PRISM ULTRA v9.0 (macOS Edition)
     Game   : [UPD3] Anime Pixel Legends  (PlaceId: 127888232241302 / GameId: 10774764208)
-    Upgrades & Fixes (v8.0):
-      - Custom Vector Icon Engine (drawVectorIcon): zero cartoon emoji stickers anywhere in sidebar,
-        page heroes, search bar, dashboard tiles, or action buttons — pure crisp geometric vectors!
-      - Removed extra banner showcase deck on Summon tab per request; clean 2-column Bento Summon UI.
-      - Fixed Active Banner Dropdown (openList): mounted on UI.Holder outside Win clipping, full
-        instant target Size (no 0->h Tween trap), O(1) cached banner options + instant rescan!
-      - Fixed TH/EN Slider Thumb: runs refLang() FIRST inside applyLang() + snap-guaranteed Quint
-        transition so switching to EN slides the glowing pill smoothly every single time!
-      - Upgraded typography (+2 to +4px readable scale), window sizing (980x650), frosted card headers,
-        vibrant borders, and instant visible toasts (no off-screen Tween trap).
+    Upgrades & Fixes (v9.0):
+      - Inline Celestial Accordion Dropdown (W.Dropdown): opens directly inside the card with zero
+        UI.Overlay / Catcher click-through races or hidden AbsoluteSize coordinate bugs — clicking
+        Active Banner (CLOVER RIVALS / STANDARD) or any dropdown expands reliably 100% of the time!
+      - Protected UI.Overlay + UI.Catcher (popupGuardUntil + UI.Win coordinates) for Profile modal.
+      - Celestial Prism Ultra v9.0 aesthetics: frosted vertical obsidian gradients on window/cards/tiles,
+        floating starfield motes, gradient switches & segmented pills, animated shimmer primary buttons,
+        glowing accent card headers, custom geometric vector icons (0 emojis), and crisp enlarged fonts.
 ]]
 
 local function main()
@@ -619,10 +617,10 @@ local function main()
     end
 
     local UI = {
-        AccentBinds = {}, Shimmers = {}, Refreshers = {}, Live = {}, Pages = {}, PageOrder = {}, CurPage = nil,
+        AccentBinds = {}, Shimmers = {}, Motes = {}, Refreshers = {}, Live = {}, Pages = {}, PageOrder = {}, CurPage = nil,
         Base = {W = 980, H = 650}, MinW = 820, MinH = 540, MaxW = 1420, MaxH = 920,
         Avatar = "rbxthumb://type=AvatarHeadShot&id=" .. tostring(LP.UserId) .. "&w=150&h=150",
-        IsPremium = false, RefreshBannerBtn = nil, SyncLiveNow = nil, RefLang = nil,
+        IsPremium = false, RefreshBannerBtn = nil, SyncLiveNow = nil, RefLang = nil, ActiveDropdownClose = nil,
     }
     pcall(function() UI.IsPremium = LP.MembershipType == Enum.MembershipType.Premium end)
 
@@ -713,49 +711,71 @@ local function main()
         bindA(glow, "BackgroundColor3")
         UI.Glow = glow
 
-        local win = new("Frame", {BackgroundColor3 = TH.Bg, BackgroundTransparency = 0.05, Size = UDim2.fromScale(1, 1), ClipsDescendants = true, ZIndex = 12}, holder)
-        corner(win, 17)
-        local rim = stroke(win, Color3.new(1, 1, 1), 1.8, 0.25)
+        local win = new("Frame", {BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.04, Size = UDim2.fromScale(1, 1), ClipsDescendants = true, ZIndex = 12}, holder)
+        corner(win, 18)
+        new("UIGradient", {Rotation = 90, Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(14, 16, 28)),
+            ColorSequenceKeypoint.new(0.45, Color3.fromRGB(9, 11, 20)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(6, 7, 14)),
+        })}, win)
+        local rim = stroke(win, Color3.new(1, 1, 1), 2, 0.18)
         UI.RimGrad = new("UIGradient", {Rotation = 0}, rim)
         bindA(UI.RimGrad, "Color", "prism")
         UI.Win = win
 
-        -- Triple Internal Drifting Aurora Nebulae
+        -- Triple Internal Drifting Aurora Nebulae + Floating Starfield Motes
         local auroraLayer = new("Frame", {BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ClipsDescendants = true, Visible = Cfg.GlowFX, ZIndex = 12}, win)
         UI.AuroraLayer = auroraLayer
 
-        local blobA = new("Frame", {BackgroundTransparency = 0.82, Size = UDim2.fromOffset(480, 480), Position = UDim2.fromOffset(-130, -140), ZIndex = 12}, auroraLayer)
-        corner(blobA, 240)
+        local blobA = new("Frame", {BackgroundTransparency = 0.80, Size = UDim2.fromOffset(500, 500), Position = UDim2.fromOffset(-140, -150), ZIndex = 12}, auroraLayer)
+        corner(blobA, 250)
         bindA(blobA, "BackgroundColor3")
-        new("UIGradient", {Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(1, 1)})}, blobA)
+        new("UIGradient", {Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(1, 1)})}, blobA)
         UI.BlobA = blobA
 
-        local blobB = new("Frame", {BackgroundTransparency = 0.84, Size = UDim2.fromOffset(440, 440), Position = UDim2.new(1, -240, 1, -220), ZIndex = 12}, auroraLayer)
-        corner(blobB, 220)
+        local blobB = new("Frame", {BackgroundTransparency = 0.82, Size = UDim2.fromOffset(460, 460), Position = UDim2.new(1, -240, 1, -220), ZIndex = 12}, auroraLayer)
+        corner(blobB, 230)
         bindA(blobB, "BackgroundColor3", "sec")
-        new("UIGradient", {Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(1, 1)})}, blobB)
+        new("UIGradient", {Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.28), NumberSequenceKeypoint.new(1, 1)})}, blobB)
         UI.BlobB = blobB
 
-        local blobC = new("Frame", {BackgroundTransparency = 0.89, Size = UDim2.fromOffset(340, 340), Position = UDim2.new(0.55, -170, 0.15, -80), ZIndex = 12}, auroraLayer)
-        corner(blobC, 170)
+        local blobC = new("Frame", {BackgroundTransparency = 0.87, Size = UDim2.fromOffset(360, 360), Position = UDim2.new(0.55, -180, 0.15, -80), ZIndex = 12}, auroraLayer)
+        corner(blobC, 180)
         bindA(blobC, "BackgroundColor3", "ter")
-        new("UIGradient", {Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.4), NumberSequenceKeypoint.new(1, 1)})}, blobC)
+        new("UIGradient", {Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.36), NumberSequenceKeypoint.new(1, 1)})}, blobC)
         UI.BlobC = blobC
 
+        local moteSpecs = {
+            {0.18, 0.22, 4, 0.7, 0.0, nil}, {0.34, 0.78, 3, 0.9, 1.3, "sec"},
+            {0.52, 0.31, 4, 0.6, 2.4, "ter"}, {0.71, 0.64, 3, 0.8, 3.6, nil},
+            {0.84, 0.24, 5, 0.55, 4.7, "sec"}, {0.63, 0.85, 3, 0.75, 5.5, "ter"},
+            {0.26, 0.52, 3, 0.85, 2.0, nil}, {0.90, 0.56, 4, 0.65, 0.9, "ter"},
+        }
+        for _, ms in ipairs(moteSpecs) do
+            local m = new("Frame", {
+                BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.45,
+                AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(ms[1], ms[2]),
+                Size = UDim2.fromOffset(ms[3], ms[3]), ZIndex = 12,
+            }, auroraLayer)
+            corner(m, 99)
+            bindA(m, "BackgroundColor3", ms[6])
+            UI.Motes[#UI.Motes + 1] = {o = m, bx = ms[1], by = ms[2], sp = ms[4], ph = ms[5]}
+        end
+
         -- Top & Left Specular Glass Bevel Lips
-        new("Frame", {BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.72, Position = UDim2.fromOffset(22, 0), Size = UDim2.new(1, -44, 0, 1), ZIndex = 30}, win)
-        new("Frame", {BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.88, Position = UDim2.fromOffset(0, 22), Size = UDim2.new(0, 1, 1, -44), ZIndex = 30}, win)
+        new("Frame", {BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.62, Position = UDim2.fromOffset(22, 0), Size = UDim2.new(1, -44, 0, 1), ZIndex = 30}, win)
+        new("Frame", {BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.82, Position = UDim2.fromOffset(0, 22), Size = UDim2.new(0, 1, 1, -44), ZIndex = 30}, win)
 
         -- Ambient Top Aurora Wash
-        local wash = new("Frame", {BackgroundTransparency = 0.90, Size = UDim2.new(1, 0, 0, 130), Visible = Cfg.GlowFX, ZIndex = 12}, win)
+        local wash = new("Frame", {BackgroundTransparency = 0.88, Size = UDim2.new(1, 0, 0, 148), Visible = Cfg.GlowFX, ZIndex = 12}, win)
         bindA(wash, "BackgroundColor3")
         new("UIGradient", {Rotation = 90, Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(1, 1)})}, wash)
         UI.Wash = wash
 
-        -- Overlay for dropdowns & profile modal (parented to holder so nothing clips!)
+        -- Overlay for profile modal (parented to holder with anti-click-through guard)
         local ov = new("Frame", {BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Visible = false, ZIndex = 120}, holder)
         local ct = new("TextButton", {BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 1, Text = "", Size = UDim2.fromScale(1, 1), ZIndex = 120, AutoButtonColor = false}, ov)
-        corner(ct, 17)
+        corner(ct, 18)
         UI.Overlay, UI.Catcher = ov, ct
     end
     buildShell()
@@ -806,27 +826,36 @@ local function main()
     hookCamResize()
     track(workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(hookCamResize))
 
+    local popupGuardUntil = 0
     local function closePopups()
+        if type(UI.ActiveDropdownClose) == "function" then
+            pcall(UI.ActiveDropdownClose)
+            UI.ActiveDropdownClose = nil
+        end
         for _, c in ipairs(UI.Overlay:GetChildren()) do
             if c ~= UI.Catcher then c:Destroy() end
         end
         UI.Catcher.BackgroundTransparency = 1
         UI.Overlay.Visible = false
     end
-    onTap(UI.Catcher, closePopups)
+    onTap(UI.Catcher, function()
+        if os.clock() < popupGuardUntil then return end
+        closePopups()
+    end)
 
     local function relPos(obj)
         local s = math.max(0.1, UI.HScale.Scale)
-        return (obj.AbsolutePosition - UI.Overlay.AbsolutePosition) / s, obj.AbsoluteSize / s
+        return (obj.AbsolutePosition - UI.Win.AbsolutePosition) / s, obj.AbsoluteSize / s
     end
 
     -------------------------------------------------------------------------
     -- 6. TITLE BAR, SIDEBAR, HERO STAGE & DUAL-SHIMMER PAGE BUILDER
     -------------------------------------------------------------------------
     local function buildChrome()
-        local tb = new("Frame", {BackgroundColor3 = TH.Side, BackgroundTransparency = 0.14, Size = UDim2.new(1, 0, 0, 64), ZIndex = 20}, UI.Win)
-        local tbLine = new("Frame", {BackgroundColor3 = Color3.new(1, 1, 1), Size = UDim2.new(1, 0, 0, 1), Position = UDim2.fromOffset(0, 63), ZIndex = 21}, tb)
-        bindA(new("UIGradient", {Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(0.5, 0.55), NumberSequenceKeypoint.new(1, 0.2)})}, tbLine), "Color", "prism")
+        local tb = new("Frame", {BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.08, Size = UDim2.new(1, 0, 0, 64), ZIndex = 20}, UI.Win)
+        new("UIGradient", {Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(18, 21, 36), Color3.fromRGB(11, 13, 24))}, tb)
+        local tbLine = new("Frame", {BackgroundColor3 = Color3.new(1, 1, 1), Size = UDim2.new(1, 0, 0, 2), Position = UDim2.fromOffset(0, 62), ZIndex = 21}, tb)
+        bindA(new("UIGradient", {Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.12), NumberSequenceKeypoint.new(0.5, 0.42), NumberSequenceKeypoint.new(1, 0.12)})}, tbLine), "Color", "prism")
         UI.TitleBar = tb
         UI.DragZone = new("Frame", {BackgroundTransparency = 1, Position = UDim2.fromOffset(82, 0), Size = UDim2.new(1, -530, 1, 0), ZIndex = 20}, tb)
 
@@ -835,19 +864,22 @@ local function main()
         track(lights.MouseEnter:Connect(function() for _, g in ipairs(UI.LightGlyphs) do tw(g, 0.12, {TextTransparency = 0.05}) end end))
         track(lights.MouseLeave:Connect(function() for _, g in ipairs(UI.LightGlyphs) do tw(g, 0.12, {TextTransparency = 1}) end end))
 
+        local logoHalo = new("Frame", {Size = UDim2.fromOffset(50, 50), Position = UDim2.fromOffset(84, 7), BackgroundTransparency = 0.78, ZIndex = 20}, tb)
+        corner(logoHalo, 15)
+        bindA(logoHalo, "BackgroundColor3")
         local logo = new("Frame", {Size = UDim2.fromOffset(42, 42), Position = UDim2.fromOffset(88, 11), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 21}, tb)
         corner(logo, 12)
         UI.LogoGrad = new("UIGradient", {Rotation = 45}, logo)
         bindA(UI.LogoGrad, "Color", "prism")
-        stroke(logo, Color3.new(1, 1, 1), 1.4, 0.52)
+        stroke(logo, Color3.new(1, 1, 1), 1.5, 0.42)
         Txt(logo, "NF", 16, TH.WBold, Color3.new(1, 1, 1), {Size = UDim2.fromScale(1, 1), TextXAlignment = TH.XC, ZIndex = 22})
 
         Txt(tb, "NONGFINLAND HUB", 16, TH.WBold, TH.Text, {Position = UDim2.fromOffset(140, 10), Size = UDim2.fromOffset(164, 22), ZIndex = 21})
-        local vPill = new("Frame", {BackgroundColor3 = TH.Row, BackgroundTransparency = 0.08, Position = UDim2.fromOffset(304, 13), Size = UDim2.fromOffset(44, 18), ZIndex = 21}, tb)
+        local vPill = new("Frame", {BackgroundColor3 = TH.Accent, BackgroundTransparency = 0.82, Position = UDim2.fromOffset(304, 13), Size = UDim2.fromOffset(46, 18), ZIndex = 21}, tb)
         corner(vPill, 6)
-        bindA(stroke(vPill, TH.Accent, 1, 0.3), "Color")
-        local vLbl = Txt(vPill, "v8.0", 10, TH.WBold, TH.Accent, {Size = UDim2.fromScale(1, 1), TextXAlignment = TH.XC, ZIndex = 22})
-        bindA(vLbl, "TextColor3")
+        bindA(vPill, "BackgroundColor3")
+        bindA(stroke(vPill, TH.Accent, 1.1, 0.25), "Color")
+        local vLbl = Txt(vPill, "v9.0", 10, TH.WBold, Color3.new(1, 1, 1), {Size = UDim2.fromScale(1, 1), TextXAlignment = TH.XC, ZIndex = 22})
 
         local crumb = new("Frame", {BackgroundTransparency = 1, Position = UDim2.fromOffset(140, 35), Size = UDim2.fromOffset(230, 18), ZIndex = 21}, tb)
         hlist(crumb, 5)
@@ -860,9 +892,9 @@ local function main()
 
         local sw = new("Frame", {BackgroundTransparency = 1, Size = UDim2.fromOffset(32, 32), ZIndex = 27}, rb)
         hlist(sw, 4)
-        local sb = new("TextButton", {Text = "", AutoButtonColor = false, BackgroundColor3 = TH.Row, BackgroundTransparency = 0.1, Size = UDim2.fromOffset(32, 32), ZIndex = 27}, sw)
+        local sb = new("TextButton", {Text = "", AutoButtonColor = false, BackgroundColor3 = TH.Row, BackgroundTransparency = 0.08, Size = UDim2.fromOffset(32, 32), ZIndex = 27}, sw)
         corner(sb, 9)
-        stroke(sb, TH.Stroke, 1, 0.24)
+        stroke(sb, TH.Stroke, 1.1, 0.2)
         drawVectorIcon(sb, "search", 15, TH.Sub, 28)
         local sbox = new("TextBox", {
             BackgroundColor3 = TH.Row, Size = UDim2.fromOffset(0, 32), Text = "",
@@ -874,46 +906,49 @@ local function main()
         bindT(sbox, L("Search features...", "ค้นหาฟีเจอร์..."), "PlaceholderText")
         UI.SearchWrap, UI.SearchBtn, UI.SearchBox = sw, sb, sbox
 
-        local tele = new("Frame", {BackgroundColor3 = TH.Row, BackgroundTransparency = 0.1, Size = UDim2.fromOffset(124, 32), ZIndex = 27}, rb)
+        local tele = new("Frame", {BackgroundColor3 = TH.Row, BackgroundTransparency = 0.08, Size = UDim2.fromOffset(124, 32), ZIndex = 27}, rb)
         corner(tele, 9)
-        stroke(tele, TH.Stroke, 1, 0.24)
+        stroke(tele, TH.Stroke, 1.1, 0.2)
         local tDot = new("Frame", {BackgroundColor3 = TH.Green, Size = UDim2.fromOffset(7, 7), Position = UDim2.fromOffset(10, 12), ZIndex = 28}, tele)
         corner(tDot, 4)
-        local tTxt = Txt(tele, "60 FPS • 0ms", 12, TH.WSemi, TH.Sub, {Position = UDim2.fromOffset(22, 0), Size = UDim2.new(1, -26, 1, 0), ZIndex = 28})
+        local tTxt = Txt(tele, "60 FPS • 0ms", 12, TH.WSemi, TH.Text, {Position = UDim2.fromOffset(22, 0), Size = UDim2.new(1, -26, 1, 0), ZIndex = 28})
         UI.TeleDot, UI.TeleTxt = tDot, tTxt
 
-        local lseg = new("Frame", {BackgroundColor3 = TH.Row, BackgroundTransparency = 0.08, Size = UDim2.fromOffset(94, 32), ClipsDescendants = true, ZIndex = 27}, rb)
+        local lseg = new("Frame", {BackgroundColor3 = TH.Row, BackgroundTransparency = 0.06, Size = UDim2.fromOffset(94, 32), ClipsDescendants = true, ZIndex = 27}, rb)
         corner(lseg, 9)
-        stroke(lseg, TH.Stroke, 1, 0.22)
+        stroke(lseg, TH.Stroke, 1.1, 0.18)
         local lThumb = new("Frame", {BackgroundColor3 = Color3.new(1, 1, 1), Position = UDim2.fromOffset(3, 3), Size = UDim2.fromOffset(44, 26), ZIndex = 28}, lseg)
         corner(lThumb, 7)
         bindA(new("UIGradient", {Rotation = 15}, lThumb), "Color", "seq")
-        stroke(lThumb, Color3.new(1, 1, 1), 1, 0.5)
+        stroke(lThumb, Color3.new(1, 1, 1), 1, 0.45)
         UI.LangSeg, UI.LangThumb = lseg, lThumb
 
-        local pb = new("TextButton", {Text = "", AutoButtonColor = false, BackgroundColor3 = TH.Row, BackgroundTransparency = 0.2, Size = UDim2.fromOffset(168, 46), ZIndex = 27}, rb)
+        local pb = new("TextButton", {Text = "", AutoButtonColor = false, BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.14, Size = UDim2.fromOffset(168, 46), ZIndex = 27}, rb)
         corner(pb, 12)
-        local pbSt = stroke(pb, TH.Stroke, 1, 0.22)
+        new("UIGradient", {Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(32, 37, 58), Color3.fromRGB(19, 22, 36))}, pb)
+        local pbSt = stroke(pb, TH.Stroke, 1.15, 0.18)
         local av = new("ImageLabel", {Image = UI.Avatar, BackgroundColor3 = TH.Row, Size = UDim2.fromOffset(36, 36), Position = UDim2.fromOffset(5, 5), ZIndex = 28}, pb)
         corner(av, 18)
-        local avRing = stroke(av, Color3.new(1, 1, 1), 1.9, 0.05)
+        local avRing = stroke(av, Color3.new(1, 1, 1), 2, 0.04)
         UI.ProfGrad = new("UIGradient", {Rotation = 0}, avRing)
         bindA(UI.ProfGrad, "Color", "prism")
         local dot = new("Frame", {BackgroundColor3 = TH.Green, Size = UDim2.fromOffset(9, 9), Position = UDim2.fromOffset(32, 32), ZIndex = 30}, pb)
         corner(dot, 5)
         stroke(dot, TH.Bg, 2)
         Txt(pb, LP.DisplayName, 13, TH.WBold, TH.Text, {Position = UDim2.fromOffset(48, 5), Size = UDim2.new(1, -54, 0, 18), ZIndex = 28})
-        local bdg = Txt(pb, UI.IsPremium and L("PRO MEMBER", "สมาชิกระดับ PRO") or L("CELESTIAL v8", "CELESTIAL v8"), 10, TH.WBold, TH.Accent, {Position = UDim2.fromOffset(48, 25), Size = UDim2.new(1, -54, 0, 14), ZIndex = 28})
+        local bdg = Txt(pb, UI.IsPremium and L("PRO MEMBER", "สมาชิกระดับ PRO") or L("CELESTIAL v9", "CELESTIAL v9"), 10, TH.WBold, TH.Accent, {Position = UDim2.fromOffset(48, 25), Size = UDim2.new(1, -54, 0, 14), ZIndex = 28})
         bindA(bdg, "TextColor3")
-        track(pb.MouseEnter:Connect(function() tw(pb, 0.12, {BackgroundTransparency = 0.04}) tw(pbSt, 0.12, {Color = TH.Accent, Transparency = 0.15}) end))
-        track(pb.MouseLeave:Connect(function() tw(pb, 0.12, {BackgroundTransparency = 0.2}) tw(pbSt, 0.12, {Color = TH.Stroke, Transparency = 0.22}) end))
+        track(pb.MouseEnter:Connect(function() tw(pb, 0.12, {BackgroundTransparency = 0.02}) tw(pbSt, 0.12, {Color = TH.Accent, Transparency = 0.1}) end))
+        track(pb.MouseLeave:Connect(function() tw(pb, 0.12, {BackgroundTransparency = 0.14}) tw(pbSt, 0.12, {Color = TH.Stroke, Transparency = 0.18}) end))
         UI.ProfBtn = pb
 
         local body = new("Frame", {BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 64), Size = UDim2.new(1, 0, 1, -64), ZIndex = 13}, UI.Win)
-        local side = new("Frame", {BackgroundColor3 = TH.Side, BackgroundTransparency = 0.12, Size = UDim2.new(0, 230, 1, 0), ZIndex = 13}, body)
-        new("Frame", {BackgroundColor3 = TH.Stroke, BackgroundTransparency = 0.2, Size = UDim2.new(0, 1, 1, 0), Position = UDim2.new(1, -1, 0, 0), ZIndex = 14}, side)
+        local side = new("Frame", {BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.08, Size = UDim2.new(0, 230, 1, 0), ZIndex = 13}, body)
+        new("UIGradient", {Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(13, 15, 26), Color3.fromRGB(8, 10, 18))}, side)
+        local sDiv = new("Frame", {BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.72, Size = UDim2.new(0, 1, 1, 0), Position = UDim2.new(1, -1, 0, 0), ZIndex = 14}, side)
+        bindA(new("UIGradient", {Rotation = 90, Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(0.5, 0.65), NumberSequenceKeypoint.new(1, 0.2)})}, sDiv), "Color", "seq")
         local nav = new("ScrollingFrame", {
-            BackgroundTransparency = 1, Size = UDim2.new(1, 0, 1, -46), ScrollBarThickness = 2, ScrollBarImageColor3 = TH.Dim,
+            BackgroundTransparency = 1, Size = UDim2.new(1, 0, 1, -48), ScrollBarThickness = 2, ScrollBarImageColor3 = TH.Dim,
             ScrollingDirection = Enum.ScrollingDirection.Y, CanvasSize = UDim2.new(), AutomaticCanvasSize = TH.AY, ZIndex = 14,
         }, side)
         pad(nav, 10, 10, 10, 10)
@@ -922,13 +957,14 @@ local function main()
             nav.CanvasSize = UDim2.fromOffset(0, navLay.AbsoluteContentSize.Y + 20)
         end))
 
-        local foot = new("Frame", {BackgroundColor3 = TH.Panel, BackgroundTransparency = 0.3, Position = UDim2.new(0, 10, 1, -42), Size = UDim2.new(1, -20, 0, 32), ZIndex = 14}, side)
-        corner(foot, 9)
-        stroke(foot, TH.Stroke, 1, 0.28)
-        local fdot = new("Frame", {BackgroundColor3 = TH.Yellow, Size = UDim2.fromOffset(8, 8), Position = UDim2.fromOffset(10, 12), ZIndex = 15}, foot)
+        local foot = new("Frame", {BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.12, Position = UDim2.new(0, 10, 1, -43), Size = UDim2.new(1, -20, 0, 33), ZIndex = 14}, side)
+        corner(foot, 10)
+        new("UIGradient", {Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(24, 28, 45), Color3.fromRGB(15, 18, 30))}, foot)
+        stroke(foot, TH.Stroke, 1.1, 0.2)
+        local fdot = new("Frame", {BackgroundColor3 = TH.Yellow, Size = UDim2.fromOffset(8, 8), Position = UDim2.fromOffset(11, 12), ZIndex = 15}, foot)
         corner(fdot, 4)
         UI.FootDot = fdot
-        UI.FootTxt = Txt(foot, "LOADING", 12, TH.WSemi, TH.Sub, {Position = UDim2.fromOffset(25, 0), Size = UDim2.new(1, -30, 1, 0), ZIndex = 15})
+        UI.FootTxt = Txt(foot, "LOADING", 12, TH.WBold, TH.Sub, {Position = UDim2.fromOffset(26, 0), Size = UDim2.new(1, -30, 1, 0), ZIndex = 15})
         UI.Body, UI.Nav = body, nav
         UI.Content = new("Frame", {BackgroundTransparency = 1, Position = UDim2.fromOffset(230, 0), Size = UDim2.new(1, -230, 1, 0), ClipsDescendants = true, ZIndex = 13}, body)
     end
@@ -936,7 +972,10 @@ local function main()
 
     local function section(val)
         local f = new("Frame", {BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 28), ZIndex = 15}, UI.Nav)
-        Txt(f, val, 11, TH.WBold, TH.Dim, {Position = UDim2.fromOffset(10, 10), Size = UDim2.new(1, -10, 0, 16), ZIndex = 15})
+        local dash = new("Frame", {Size = UDim2.fromOffset(10, 2), Position = UDim2.fromOffset(10, 17), ZIndex = 15}, f)
+        corner(dash, 1)
+        bindA(dash, "BackgroundColor3")
+        Txt(f, val, 11, TH.WBold, TH.Dim, {Position = UDim2.fromOffset(25, 9), Size = UDim2.new(1, -26, 0, 16), ZIndex = 15})
     end
 
     local function selectPage(id)
@@ -946,47 +985,58 @@ local function main()
         for pid, Q in pairs(UI.Pages) do
             local on = pid == id
             Q.sf.Visible = on
+            Q.sf.Position = UDim2.fromOffset(0, 0)
             Q.hi.Visible = on
             Q.lbl.TextColor3 = on and TH.Text or TH.Sub
             Q.icoWrap.BackgroundColor3 = on and TH.Accent or TH.Row
-            Q.icoWrap.BackgroundTransparency = on and 0.18 or 0.35
+            Q.icoWrap.BackgroundTransparency = on and 0.12 or 0.25
+            if Q.icoSt then Q.icoSt.Color = on and lighten(TH.Accent, 0.35) or TH.Stroke Q.icoSt.Transparency = on and 0.15 or 0.35 end
             Q.setIco(on and Color3.new(1, 1, 1) or TH.Sub)
         end
         UI.CrumbB.Text = tx(P.title)
-        P.sf.Position = UDim2.fromOffset(0, 10)
-        tw(P.sf, 0.22, {Position = UDim2.fromOffset(0, 0)})
         closePopups()
         if type(UI.SyncLiveNow) == "function" then pcall(UI.SyncLiveNow) end
     end
 
     local function buildPageHero(parent, iconKind, titleVal, subVal, chipGetter)
-        local card = new("Frame", {BackgroundColor3 = TH.Panel, BackgroundTransparency = 0.05, Size = UDim2.new(1, 0, 0, 76), ClipsDescendants = true, ZIndex = 15}, parent)
-        corner(card, 14)
-        bindA(stroke(card, TH.Accent, 1.2, 0.42), "Color")
+        local card = new("Frame", {BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.03, Size = UDim2.new(1, 0, 0, 84), ClipsDescendants = true, ZIndex = 15}, parent)
+        corner(card, 15)
+        new("UIGradient", {Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(23, 27, 45), Color3.fromRGB(13, 15, 27))}, card)
+        bindA(stroke(card, TH.Accent, 1.3, 0.32), "Color")
         local topLine = new("Frame", {BackgroundColor3 = Color3.new(1, 1, 1), Size = UDim2.new(1, 0, 0, 2), ZIndex = 17}, card)
         bindA(new("UIGradient", {}, topLine), "Color", "prism")
 
-        local wash = new("Frame", {BackgroundTransparency = 0.78, Size = UDim2.fromScale(1, 1), ZIndex = 15}, card)
+        local wash = new("Frame", {BackgroundTransparency = 0.72, Size = UDim2.fromScale(1, 1), ZIndex = 15}, card)
         bindA(wash, "BackgroundColor3")
-        new("UIGradient", {Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.6, 0.75), NumberSequenceKeypoint.new(1, 1)})}, wash)
+        new("UIGradient", {Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.55, 0.72), NumberSequenceKeypoint.new(1, 1)})}, wash)
 
-        local beam = new("Frame", {BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.88, Size = UDim2.fromOffset(160, 200), Position = UDim2.new(-0.25, 0, -0.6, 0), Rotation = 22, Visible = Cfg.GlowFX, ZIndex = 15}, card)
-        new("UIGradient", {Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.35), NumberSequenceKeypoint.new(1, 1)})}, beam)
+        local wm = new("Frame", {BackgroundTransparency = 0.91, Size = UDim2.fromOffset(90, 90), AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -24, 0.5, 0), Rotation = 45, ZIndex = 15}, card)
+        corner(wm, 18)
+        bindA(wm, "BackgroundColor3", "sec")
+        bindA(stroke(wm, TH.Accent, 1.2, 0.72), "Color", "sec")
+
+        local beam = new("Frame", {BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.86, Size = UDim2.fromOffset(170, 220), Position = UDim2.new(-0.25, 0, -0.6, 0), Rotation = 22, Visible = Cfg.GlowFX, ZIndex = 15}, card)
+        new("UIGradient", {Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.32), NumberSequenceKeypoint.new(1, 1)})}, beam)
         UI.Shimmers[#UI.Shimmers + 1] = beam
 
-        local badge = new("Frame", {BackgroundColor3 = TH.Row, Size = UDim2.fromOffset(48, 48), Position = UDim2.fromOffset(14, 14), ZIndex = 16}, card)
-        corner(badge, 13)
-        bindA(stroke(badge, Color3.new(1, 1, 1), 1.4, 0.25), "Color", "prism")
-        drawVectorIcon(badge, iconKind, 22, Color3.new(1, 1, 1), 18)
+        local badge = new("Frame", {BackgroundColor3 = Color3.new(1, 1, 1), Size = UDim2.fromOffset(50, 50), Position = UDim2.fromOffset(16, 17), ZIndex = 16}, card)
+        corner(badge, 14)
+        bindA(new("UIGradient", {Rotation = 35}, badge), "Color", "seq")
+        stroke(badge, Color3.new(1, 1, 1), 1.4, 0.4)
+        drawVectorIcon(badge, iconKind, 23, Color3.new(1, 1, 1), 18)
 
-        Txt(card, titleVal, 18, TH.WBold, TH.Text, {Position = UDim2.fromOffset(74, 13), Size = UDim2.new(1, -230, 0, 24), ZIndex = 16})
-        Txt(card, subVal, 13, TH.WMed, TH.Sub, {Position = UDim2.fromOffset(74, 41), Size = UDim2.new(1, -230, 0, 20), ZIndex = 16})
+        Txt(card, titleVal, 19, TH.WBold, TH.Text, {Position = UDim2.fromOffset(78, 15), Size = UDim2.new(1, -238, 0, 26), ZIndex = 16})
+        Txt(card, subVal, 13, TH.WMed, TH.Sub, {Position = UDim2.fromOffset(78, 45), Size = UDim2.new(1, -238, 0, 20), ZIndex = 16})
 
         if chipGetter then
-            local chip = new("Frame", {BackgroundColor3 = TH.Row, BackgroundTransparency = 0.08, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.fromOffset(140, 32), ZIndex = 16}, card)
-            corner(chip, 10)
-            bindA(stroke(chip, TH.Accent, 1.3, 0.3), "Color")
-            local ct = Txt(chip, "--", 13, TH.WBold, TH.Text, {Size = UDim2.fromScale(1, 1), TextXAlignment = TH.XC, ZIndex = 17})
+            local chip = new("Frame", {BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.08, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -16, 0.5, 0), Size = UDim2.fromOffset(146, 34), ZIndex = 16}, card)
+            corner(chip, 11)
+            new("UIGradient", {Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(30, 35, 56), Color3.fromRGB(18, 21, 35))}, chip)
+            bindA(stroke(chip, TH.Accent, 1.35, 0.22), "Color")
+            local cDot = new("Frame", {AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 11, 0.5, 0), Size = UDim2.fromOffset(7, 7), ZIndex = 17}, chip)
+            corner(cDot, 4)
+            bindA(cDot, "BackgroundColor3")
+            local ct = Txt(chip, "--", 13, TH.WBold, TH.Text, {Position = UDim2.fromOffset(22, 0), Size = UDim2.new(1, -28, 1, 0), TextXAlignment = TH.XC, ZIndex = 17})
             UI.Live[#UI.Live + 1] = function()
                 if not ct.Parent then return false end
                 local ok, txt = pcall(chipGetter)
@@ -997,25 +1047,25 @@ local function main()
     end
 
     local function newPage(id, iconKind, titleVal, descVal, chipGetter)
-        local btn = new("TextButton", {Text = "", AutoButtonColor = false, BackgroundColor3 = TH.Hover, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 42), ZIndex = 15}, UI.Nav)
-        corner(btn, 10)
-        local hi = new("Frame", {BackgroundTransparency = 0.65, Size = UDim2.fromScale(1, 1), Visible = false, ZIndex = 15}, btn)
-        corner(hi, 10)
-        bindA(hi, "BackgroundColor3")
-        new("UIGradient", {Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(1, 0.85)})}, hi)
-        bindA(stroke(hi, TH.Accent, 1.2, 0.3), "Color")
-        local bar = new("Frame", {Size = UDim2.fromOffset(3, 22), Position = UDim2.fromOffset(0, 10), ZIndex = 16}, hi)
+        local btn = new("TextButton", {Text = "", AutoButtonColor = false, BackgroundColor3 = TH.Hover, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 44), ZIndex = 15}, UI.Nav)
+        corner(btn, 11)
+        local hi = new("Frame", {BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.74, Size = UDim2.fromScale(1, 1), Visible = false, ZIndex = 15}, btn)
+        corner(hi, 11)
+        bindA(new("UIGradient", {Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(1, 0.78)})}, hi), "Color", "seq")
+        bindA(stroke(hi, TH.Accent, 1.25, 0.22), "Color")
+        local bar = new("Frame", {BackgroundColor3 = Color3.new(1, 1, 1), Size = UDim2.fromOffset(4, 24), Position = UDim2.fromOffset(1, 10), ZIndex = 16}, hi)
         corner(bar, 2)
-        bindA(bar, "BackgroundColor3")
+        bindA(new("UIGradient", {Rotation = 90}, bar), "Color", "seq")
 
-        local icoWrap = new("Frame", {BackgroundColor3 = TH.Row, BackgroundTransparency = 0.35, Size = UDim2.fromOffset(28, 28), Position = UDim2.fromOffset(8, 7), ZIndex = 16}, btn)
-        corner(icoWrap, 8)
+        local icoWrap = new("Frame", {BackgroundColor3 = TH.Row, BackgroundTransparency = 0.25, Size = UDim2.fromOffset(30, 30), Position = UDim2.fromOffset(9, 7), ZIndex = 16}, btn)
+        corner(icoWrap, 9)
+        local icoSt = stroke(icoWrap, TH.Stroke, 1, 0.35)
         local _, setIco = drawVectorIcon(icoWrap, iconKind or id, 16, TH.Sub, 17)
-        local lbl = Txt(btn, titleVal, 14, TH.WSemi, TH.Sub, {Position = UDim2.fromOffset(44, 0), Size = UDim2.new(1, -68, 1, 0), ZIndex = 16})
+        local lbl = Txt(btn, titleVal, 14, TH.WSemi, TH.Sub, {Position = UDim2.fromOffset(47, 0), Size = UDim2.new(1, -68, 1, 0), ZIndex = 16})
         local dot = new("Frame", {Size = UDim2.fromOffset(7, 7), AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), Visible = false, ZIndex = 16}, btn)
         corner(dot, 4)
         bindA(dot, "BackgroundColor3")
-        track(btn.MouseEnter:Connect(function() if UI.CurPage ~= id then tw(btn, 0.12, {BackgroundTransparency = 0.5}) end end))
+        track(btn.MouseEnter:Connect(function() if UI.CurPage ~= id then tw(btn, 0.12, {BackgroundTransparency = 0.45}) end end))
         track(btn.MouseLeave:Connect(function() tw(btn, 0.12, {BackgroundTransparency = 1}) end))
         onTap(btn, function() selectPage(id) end)
 
@@ -1023,10 +1073,10 @@ local function main()
             BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ScrollBarThickness = 3, ScrollBarImageColor3 = TH.Dim,
             ScrollingDirection = Enum.ScrollingDirection.Y, CanvasSize = UDim2.new(), AutomaticCanvasSize = TH.AY, Visible = false, ZIndex = 14,
         }, UI.Content)
-        pad(sf, 14, 18, 14, 14)
+        pad(sf, 14, 20, 14, 14)
         local sfLay = vlist(sf, 12)
         track(sfLay:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
-            sf.CanvasSize = UDim2.fromOffset(0, sfLay.AbsoluteContentSize.Y + 32)
+            sf.CanvasSize = UDim2.fromOffset(0, sfLay.AbsoluteContentSize.Y + 34)
         end))
 
         local full = new("Frame", {BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = TH.AY, ZIndex = 14}, sf)
@@ -1041,7 +1091,7 @@ local function main()
         local c2 = new("Frame", {BackgroundTransparency = 1, Position = UDim2.new(0.5, 6, 0, 0), Size = UDim2.new(0.5, -6, 0, 0), AutomaticSize = TH.AY, ZIndex = 14}, row)
         vlist(c2, 12)
 
-        local P = {id = id, title = titleVal, btn = btn, hi = hi, icoWrap = icoWrap, setIco = setIco, lbl = lbl, dot = dot, sf = sf, full = full, c1 = c1, c2 = c2, keys = {}, rows = {}}
+        local P = {id = id, title = titleVal, btn = btn, hi = hi, icoWrap = icoWrap, icoSt = icoSt, setIco = setIco, lbl = lbl, dot = dot, sf = sf, full = full, c1 = c1, c2 = c2, keys = {}, rows = {}}
         UI.Pages[id] = P
         UI.PageOrder[#UI.PageOrder + 1] = id
         return P
@@ -1068,28 +1118,33 @@ local function main()
     end
 
     function W.Card(parent, titleVal)
-        local card = new("Frame", {BackgroundColor3 = TH.Panel, BackgroundTransparency = 0.06, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = TH.AY, ClipsDescendants = true, ZIndex = 15}, parent)
-        corner(card, 14)
-        local cst = stroke(card, TH.Stroke, 1.15, 0.1)
+        local card = new("Frame", {BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.04, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = TH.AY, ClipsDescendants = true, ZIndex = 15}, parent)
+        corner(card, 15)
+        new("UIGradient", {Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(22, 26, 42), Color3.fromRGB(13, 16, 28))}, card)
+        local cst = stroke(card, TH.Stroke, 1.2, 0.12)
         vlist(card, 0)
         local topBar = new("Frame", {BackgroundColor3 = Color3.new(1, 1, 1), Size = UDim2.new(1, 0, 0, 2), ZIndex = 17}, card)
-        local tbG = new("UIGradient", {Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(0.6, 0.72), NumberSequenceKeypoint.new(1, 1)})}, topBar)
-        bindA(tbG, "Color", "seq")
-        local head = new("TextButton", {Text = "", AutoButtonColor = false, BackgroundColor3 = TH.Row, BackgroundTransparency = 0.55, Size = UDim2.new(1, 0, 0, 42), ZIndex = 16}, card)
-        local chevPill = new("Frame", {BackgroundColor3 = TH.Bg, BackgroundTransparency = 0.2, Size = UDim2.fromOffset(20, 20), Position = UDim2.fromOffset(12, 11), ZIndex = 16}, head)
-        corner(chevPill, 6)
-        stroke(chevPill, TH.Stroke, 1, 0.28)
-        local chev = Txt(chevPill, "v", 12, TH.WBold, TH.Accent, {Size = UDim2.fromScale(1, 1), TextXAlignment = TH.XC, ZIndex = 17})
+        local tbG = new("UIGradient", {Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.08), NumberSequenceKeypoint.new(0.65, 0.55), NumberSequenceKeypoint.new(1, 0.92)})}, topBar)
+        bindA(tbG, "Color", "prism")
+        local head = new("TextButton", {Text = "", AutoButtonColor = false, BackgroundColor3 = TH.Row, BackgroundTransparency = 0.42, Size = UDim2.new(1, 0, 0, 44), ClipsDescendants = true, ZIndex = 16}, card)
+        local hWash = new("Frame", {BackgroundTransparency = 0.84, Size = UDim2.fromScale(1, 1), ZIndex = 16}, head)
+        bindA(hWash, "BackgroundColor3")
+        new("UIGradient", {Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.6, 0.78), NumberSequenceKeypoint.new(1, 1)})}, hWash)
+        local chevPill = new("Frame", {BackgroundColor3 = TH.Bg, BackgroundTransparency = 0.15, Size = UDim2.fromOffset(22, 22), Position = UDim2.fromOffset(12, 11), ZIndex = 17}, head)
+        corner(chevPill, 7)
+        bindA(stroke(chevPill, TH.Accent, 1, 0.45), "Color")
+        local chev = Txt(chevPill, "v", 12, TH.WBold, TH.Accent, {Size = UDim2.fromScale(1, 1), TextXAlignment = TH.XC, ZIndex = 18})
         bindA(chev, "TextColor3")
-        local hTxt = Txt(head, titleVal, 13, TH.WBold, TH.Text, {Position = UDim2.fromOffset(40, 0), Size = UDim2.new(1, -50, 1, 0), ZIndex = 16})
+        local hTxt = Txt(head, titleVal, 13, TH.WBold, TH.Text, {Position = UDim2.fromOffset(42, 0), Size = UDim2.new(1, -54, 1, 0), ZIndex = 17})
+        new("Frame", {BackgroundColor3 = TH.Stroke, BackgroundTransparency = 0.45, Position = UDim2.new(0, 0, 1, -1), Size = UDim2.new(1, 0, 0, 1), ZIndex = 17}, head)
         local body = new("Frame", {BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = TH.AY, ZIndex = 15}, card)
-        pad(body, 4, 12, 8, 8)
-        vlist(body, 3)
-        track(card.MouseEnter:Connect(function() tw(cst, 0.16, {Color = TH.Accent, Transparency = 0.4}) end))
-        track(card.MouseLeave:Connect(function() tw(cst, 0.16, {Color = TH.Stroke, Transparency = 0.1}) end))
+        pad(body, 6, 12, 8, 8)
+        vlist(body, 4)
+        track(card.MouseEnter:Connect(function() tw(cst, 0.16, {Color = TH.Accent, Transparency = 0.25}) end))
+        track(card.MouseLeave:Connect(function() tw(cst, 0.16, {Color = TH.Stroke, Transparency = 0.12}) end))
         onTap(head, function()
             body.Visible = not body.Visible
-            tw(chev, 0.18, {Rotation = body.Visible and 0 or -90})
+            chev.Rotation = body.Visible and 0 or -90
             hTxt.TextTransparency = body.Visible and 0 or 0.4
         end)
         return body, card
@@ -1106,32 +1161,31 @@ local function main()
         local row = new("TextButton", {Text = "", AutoButtonColor = false, BackgroundColor3 = TH.Row, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, h), ZIndex = 16}, body)
         corner(row, 9)
         hoverRow(row)
-        rowLabel(row, labelVal, descVal, 54)
-        local pill = new("Frame", {Size = UDim2.fromOffset(46, 26), AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), BackgroundColor3 = TH.Off, ZIndex = 16}, row)
+        rowLabel(row, labelVal, descVal, 56)
+        local pill = new("Frame", {Size = UDim2.fromOffset(48, 26), AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), BackgroundColor3 = TH.Off, ZIndex = 16}, row)
         corner(pill, 13)
-        local pSt = stroke(pill, TH.Stroke, 1, 0.28)
-        local knob = new("Frame", {Size = UDim2.fromOffset(20, 20), Position = UDim2.fromOffset(3, 3), BackgroundColor3 = Color3.fromRGB(182, 188, 206), ZIndex = 17}, pill)
+        local pillFill = new("Frame", {BackgroundColor3 = Color3.new(1, 1, 1), Size = UDim2.fromScale(1, 1), Visible = false, ZIndex = 16}, pill)
+        corner(pillFill, 13)
+        bindA(new("UIGradient", {Rotation = 15}, pillFill), "Color", "seq")
+        local pSt = stroke(pill, TH.Stroke, 1.1, 0.25)
+        local knob = new("Frame", {Size = UDim2.fromOffset(20, 20), Position = UDim2.fromOffset(3, 3), BackgroundColor3 = Color3.fromRGB(186, 192, 212), ZIndex = 17}, pill)
         corner(knob, 10)
         local chk = Txt(knob, "✓", 12, TH.WBold, TH.Accent, {Size = UDim2.fromScale(1, 1), TextXAlignment = TH.XC, TextTransparency = 1, ZIndex = 18})
-        local function refresh(instant)
+        local function refresh()
             local on = Cfg[key] == true
-            local d = instant and 0 or 0.18
-            pill.BackgroundColor3 = on and TH.Accent or TH.Off
-            pSt.Color = on and lighten(TH.Accent, 0.28) or TH.Stroke
-            pSt.Transparency = on and 0.1 or 0.28
-            local tPos = on and UDim2.fromOffset(23, 3) or UDim2.fromOffset(3, 3)
-            local tCol = on and Color3.new(1, 1, 1) or Color3.fromRGB(182, 188, 206)
-            if instant or not tw(knob, d, {Position = tPos, BackgroundColor3 = tCol}) then
-                knob.Position, knob.BackgroundColor3 = tPos, tCol
-            end
+            pillFill.Visible = on
+            pSt.Color = on and Color3.new(1, 1, 1) or TH.Stroke
+            pSt.Transparency = on and 0.45 or 0.25
+            knob.Position = on and UDim2.fromOffset(25, 3) or UDim2.fromOffset(3, 3)
+            knob.BackgroundColor3 = on and Color3.new(1, 1, 1) or Color3.fromRGB(186, 192, 212)
             chk.TextColor3 = TH.Accent
             chk.TextTransparency = on and 0 or 1
         end
-        refresh(true)
+        refresh()
         UI.Refreshers[#UI.Refreshers + 1] = refresh
         onTap(row, function()
             Cfg[key] = not Cfg[key]
-            refresh(false)
+            refresh()
             markDirty()
             if onChange then task.spawn(function() pcall(onChange, Cfg[key]) end) end
         end)
@@ -1143,31 +1197,33 @@ local function main()
         segW = segW or 176
         local row = new("Frame", {BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 46), ZIndex = 16}, body)
         rowLabel(row, labelVal, nil, segW)
-        local seg = new("Frame", {BackgroundColor3 = TH.Row, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(segW, 32), ZIndex = 16}, row)
-        corner(seg, 9)
-        stroke(seg, TH.Stroke, 1, 0.3)
+        local seg = new("Frame", {BackgroundColor3 = TH.Row, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(segW, 34), ZIndex = 16}, row)
+        corner(seg, 10)
+        stroke(seg, TH.Stroke, 1.1, 0.22)
         pad(seg, 3, 3, 3, 3)
         hlist(seg, 3)
         local n, btns = #opts, {}
         local function refresh()
             for _, b in ipairs(btns) do
                 local on = Cfg[key] == b.val
-                b.obj.BackgroundColor3 = on and TH.Accent or TH.Sel
-                b.obj.BackgroundTransparency = on and 0.14 or 1
-                b.st.Transparency = on and 0.22 or 1
-                b.st.Color = lighten(TH.Accent, 0.3)
-                b.obj.TextColor3 = on and Color3.new(1, 1, 1) or TH.Sub
-                b.obj.Text = tx(b.lab)
+                b.fill.Visible = on
+                b.st.Transparency = on and 0.45 or 1
+                b.lbl.TextColor3 = on and Color3.new(1, 1, 1) or TH.Sub
+                b.lbl.Text = tx(b.lab)
             end
         end
         for _, o in ipairs(opts) do
             local b = new("TextButton", {
-                AutoButtonColor = false, BackgroundColor3 = TH.Accent, BackgroundTransparency = 1,
-                Size = UDim2.new(1 / n, -(3 * (n - 1)) / n, 1, 0), FontFace = F(TH.WSemi), TextSize = 13, TextColor3 = TH.Sub, Text = tx(o[1]), ZIndex = 17,
+                AutoButtonColor = false, BackgroundTransparency = 1, Text = "",
+                Size = UDim2.new(1 / n, -(3 * (n - 1)) / n, 1, 0), ZIndex = 17,
             }, seg)
-            corner(b, 6)
-            local bst = stroke(b, TH.Accent, 1, 1)
-            btns[#btns + 1] = {obj = b, val = o[2], lab = o[1], st = bst}
+            corner(b, 7)
+            local fill = new("Frame", {BackgroundColor3 = Color3.new(1, 1, 1), Size = UDim2.fromScale(1, 1), Visible = false, ZIndex = 17}, b)
+            corner(fill, 7)
+            bindA(new("UIGradient", {Rotation = 15}, fill), "Color", "seq")
+            local bst = stroke(b, Color3.new(1, 1, 1), 1, 1)
+            local lbl = Txt(b, tx(o[1]), 13, TH.WBold, TH.Sub, {Size = UDim2.fromScale(1, 1), TextXAlignment = TH.XC, ZIndex = 18})
+            btns[#btns + 1] = {obj = b, fill = fill, lbl = lbl, val = o[2], lab = o[1], st = bst}
             onTap(b, function()
                 Cfg[key] = o[2]
                 refresh()
@@ -1181,81 +1237,51 @@ local function main()
         return row
     end
 
-    local function openList(anchor, options, current, onPick)
-        closePopups()
-        if type(options) ~= "table" or #options == 0 then
-            notify(L("Selector", "รายการ"), L("No options found yet", "ยังไม่พบตัวเลือก"), "warn")
-            return
-        end
-        UI.Catcher.BackgroundTransparency = 0.52
-        UI.Overlay.Visible = true
-        local pos, size = relPos(anchor)
-        local n = math.max(1, #options)
-        local rowH = 42
-        local h = math.min(n * (rowH + 3) + 12, 280)
-        local wpx = math.max(size.X, 272)
-        local winW = math.max(320, UI.Overlay.AbsoluteSize.X / math.max(0.1, UI.HScale.Scale))
-        local winH = math.max(220, UI.Overlay.AbsoluteSize.Y / math.max(0.1, UI.HScale.Scale))
-        local x = math.clamp(pos.X + size.X - wpx, 12, winW - wpx - 12)
-        local y = pos.Y + size.Y + 6
-        if y + h > winH - 12 then y = math.max(12, pos.Y - h - 6) end
-
-        -- Render immediately at full visible target Size (zero 0-height Tween trap!)
-        local pop = new("ScrollingFrame", {
-            BackgroundColor3 = TH.Pop, BackgroundTransparency = 0.02, Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(wpx, h),
-            ScrollBarThickness = 3, ScrollBarImageColor3 = TH.Dim, CanvasSize = UDim2.fromOffset(0, n * (rowH + 3) + 12), ZIndex = 125, ClipsDescendants = true, Active = true, Visible = true,
-        }, UI.Overlay)
-        corner(pop, 12)
-        bindA(stroke(pop, TH.Accent, 1.6, 0.14), "Color")
-        pad(pop, 6, 6, 6, 6)
-        vlist(pop, 3)
-        for _, o in ipairs(options) do
-            local sel = o[2] == current
-            local it = new("TextButton", {
-                AutoButtonColor = false, BackgroundColor3 = sel and (o[4] or TH.Accent) or TH.Hover,
-                BackgroundTransparency = sel and 0.72 or 1, Size = UDim2.new(1, 0, 0, rowH), Text = "", ZIndex = 126,
-            }, pop)
-            corner(it, 8)
-            if sel then
-                local selBar = new("Frame", {BackgroundColor3 = o[4] or TH.Accent, Size = UDim2.fromOffset(4, 24), Position = UDim2.fromOffset(3, 9), ZIndex = 127}, it)
-                corner(selBar, 2)
-            end
-            local tagTxt = o[3] and tx(o[3]) or nil
-            local rightPad = tagTxt and 94 or 30
-            Txt(it, tx(o[1]), 13, sel and TH.WBold or TH.WSemi, sel and TH.Text or TH.Sub, {
-                Position = UDim2.fromOffset(14, 0), Size = UDim2.new(1, -(rightPad + 14), 1, 0), ZIndex = 127,
-            })
-            if tagTxt then
-                local chip = new("Frame", {
-                    BackgroundColor3 = o[4] or TH.Green, BackgroundTransparency = 0.76,
-                    AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, sel and -28 or -8, 0.5, 0), Size = UDim2.fromOffset(66, 22), ZIndex = 127,
-                }, it)
-                corner(chip, 6)
-                stroke(chip, o[4] or TH.Green, 1, 0.4)
-                Txt(chip, tagTxt, 11, TH.WBold, o[4] or TH.Green, {Size = UDim2.fromScale(1, 1), TextXAlignment = TH.XC, ZIndex = 128})
-            end
-            if sel then
-                Txt(it, "✓", 14, TH.WBold, o[4] or TH.Accent, {AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 0), Size = UDim2.fromOffset(20, rowH), TextXAlignment = TH.XC, ZIndex = 127})
-            end
-            track(it.MouseEnter:Connect(function() tw(it, 0.1, {BackgroundTransparency = sel and 0.6 or 0.55}) end))
-            track(it.MouseLeave:Connect(function() tw(it, 0.1, {BackgroundTransparency = sel and 0.72 or 1}) end))
-            onTap(it, function() closePopups() pcall(onPick, o[2], o[1]) end)
-        end
-    end
-
+    -- Inline Celestial Accordion Dropdown (expands directly inside card: 0 Overlay/Catcher/UIScale issues!)
     function W.Dropdown(body, P, labelVal, key, options, onChange, ddW)
-        ddW = ddW or 196
-        local row = new("Frame", {BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 48), ZIndex = 16}, body)
+        ddW = ddW or 204
+        local wrap = new("Frame", {BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = TH.AY, ZIndex = 16}, body)
+        vlist(wrap, 0)
+
+        local row = new("Frame", {BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 48), ZIndex = 16}, wrap)
         rowLabel(row, labelVal, nil, ddW)
-        local btn = new("TextButton", {Text = "", AutoButtonColor = false, BackgroundColor3 = TH.Row, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(ddW, 34), ZIndex = 16}, row)
-        corner(btn, 9)
-        local bst = stroke(btn, TH.Stroke, 1.15, 0.2)
-        local vt = Txt(btn, "", 13, TH.WSemi, TH.Text, {Position = UDim2.fromOffset(10, 0), Size = UDim2.new(1, -42, 1, 0), ZIndex = 17})
-        local chevBox = new("Frame", {BackgroundColor3 = TH.Hover, BackgroundTransparency = 0.2, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -5, 0.5, 0), Size = UDim2.fromOffset(24, 24), ZIndex = 17}, btn)
+
+        local btn = new("TextButton", {
+            Text = "", AutoButtonColor = false, BackgroundColor3 = Color3.new(1, 1, 1),
+            AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(ddW, 36), ZIndex = 17,
+        }, row)
+        corner(btn, 10)
+        new("UIGradient", {Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(34, 39, 62), Color3.fromRGB(20, 24, 39))}, btn)
+        local bst = stroke(btn, TH.Stroke, 1.25, 0.14)
+
+        local sDot = new("Frame", {BackgroundColor3 = TH.Accent, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 10, 0.5, 0), Size = UDim2.fromOffset(7, 7), ZIndex = 18}, btn)
+        corner(sDot, 4)
+        local vt = Txt(btn, "", 13, TH.WBold, TH.Text, {Position = UDim2.fromOffset(23, 0), Size = UDim2.new(1, -56, 1, 0), ZIndex = 18})
+
+        local chevBox = new("Frame", {BackgroundColor3 = TH.Hover, BackgroundTransparency = 0.14, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -5, 0.5, 0), Size = UDim2.fromOffset(26, 26), ZIndex = 18}, btn)
         corner(chevBox, 7)
-        local chevSt = stroke(chevBox, TH.Stroke, 1, 0.3)
-        local chevTxt = Txt(chevBox, "v", 12, TH.WBold, TH.Accent, {Size = UDim2.fromScale(1, 1), TextXAlignment = TH.XC, ZIndex = 18})
+        local chevSt = stroke(chevBox, TH.Stroke, 1, 0.24)
+        local chevTxt = Txt(chevBox, "v", 12, TH.WBold, TH.Accent, {Size = UDim2.fromScale(1, 1), TextXAlignment = TH.XC, ZIndex = 19})
         bindA(chevTxt, "TextColor3")
+
+        local drawerHost = new("Frame", {BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), Visible = false, ClipsDescendants = true, ZIndex = 17}, wrap)
+        pad(drawerHost, 2, 6, 8, 8)
+        local drawer = new("Frame", {BackgroundColor3 = Color3.new(1, 1, 1), Size = UDim2.fromScale(1, 1), ClipsDescendants = true, ZIndex = 18}, drawerHost)
+        corner(drawer, 12)
+        new("UIGradient", {Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(23, 27, 46), Color3.fromRGB(13, 16, 28))}, drawer)
+        bindA(stroke(drawer, TH.Accent, 1.45, 0.16), "Color")
+        local dTop = new("Frame", {BackgroundColor3 = Color3.new(1, 1, 1), Size = UDim2.new(1, 0, 0, 2), ZIndex = 20}, drawer)
+        bindA(new("UIGradient", {}, dTop), "Color", "prism")
+
+        local listSf = new("ScrollingFrame", {
+            BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 2), Size = UDim2.new(1, 0, 1, -2),
+            ScrollBarThickness = 3, ScrollBarImageColor3 = TH.Dim, ScrollingDirection = Enum.ScrollingDirection.Y,
+            CanvasSize = UDim2.new(), ZIndex = 19,
+        }, drawer)
+        pad(listSf, 6, 6, 6, 6)
+        vlist(listSf, 4)
+
+        local isOpen = false
         local function getOpts(forceRescan)
             if type(options) == "function" then
                 local ok, r = pcall(options, forceRescan)
@@ -1263,39 +1289,142 @@ local function main()
             end
             return options
         end
+
+        local function closeDrawer()
+            if not isOpen then return end
+            isOpen = false
+            drawerHost.Visible = false
+            drawerHost.Size = UDim2.new(1, 0, 0, 0)
+            chevTxt.Rotation = 0
+            chevBox.BackgroundColor3 = TH.Hover
+            chevBox.BackgroundTransparency = 0.14
+            chevTxt.TextColor3 = TH.Accent
+            bst.Color = TH.Stroke
+            bst.Transparency = 0.14
+            chevSt.Color = TH.Stroke
+            if UI.ActiveDropdownClose == closeDrawer then UI.ActiveDropdownClose = nil end
+        end
+
+        local populate
         local function refresh()
             local opts = getOpts(false)
-            local cur, lab = Cfg[key], nil
-            for _, o in ipairs(opts) do if o[2] == cur then lab = o[1] break end end
+            local cur, lab, col = Cfg[key], nil, nil
+            for _, o in ipairs(opts) do
+                if o[2] == cur then lab, col = o[1], o[4] break end
+            end
             if not lab and opts[1] and opts[1][2] ~= nil and type(options) == "function" and key == "Banner" then
                 Cfg[key] = opts[1][2]
-                lab = opts[1][1]
+                lab, col = opts[1][1], opts[1][4]
             end
             vt.Text = lab and tx(lab) or tostring(Cfg[key])
+            sDot.BackgroundColor3 = col or TH.Accent
+            if isOpen and populate then populate(opts) end
         end
+
+        populate = function(opts)
+            for _, c in ipairs(listSf:GetChildren()) do
+                if c:IsA("GuiObject") then c:Destroy() end
+            end
+            if type(opts) ~= "table" or #opts == 0 then
+                local emptyRow = new("Frame", {BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 38), ZIndex = 20}, listSf)
+                Txt(emptyRow, L("No options found yet", "ยังไม่พบตัวเลือก"), 13, TH.WMed, TH.Sub, {Size = UDim2.fromScale(1, 1), TextXAlignment = TH.XC, ZIndex = 21})
+                listSf.CanvasSize = UDim2.fromOffset(0, 52)
+                drawerHost.Size = UDim2.new(1, 0, 0, 62)
+                return
+            end
+            local rowH = 40
+            for _, o in ipairs(opts) do
+                local sel = (o[2] == Cfg[key])
+                local col = o[4] or TH.Accent
+                local it = new("TextButton", {
+                    AutoButtonColor = false, BackgroundColor3 = sel and col or TH.Row,
+                    BackgroundTransparency = sel and 0.74 or 0.42, Size = UDim2.new(1, 0, 0, rowH), Text = "", ZIndex = 20,
+                }, listSf)
+                corner(it, 9)
+                local itSt = stroke(it, sel and col or TH.Stroke, sel and 1.25 or 1, sel and 0.25 or 0.55)
+                if sel then
+                    local bar = new("Frame", {BackgroundColor3 = col, Size = UDim2.fromOffset(4, 22), Position = UDim2.fromOffset(4, 9), ZIndex = 21}, it)
+                    corner(bar, 2)
+                end
+                local tagTxt = o[3] and tx(o[3]) or nil
+                local rightPad = tagTxt and 100 or 36
+                Txt(it, tx(o[1]), 13, sel and TH.WBold or TH.WSemi, sel and TH.Text or Color3.fromRGB(212, 218, 238), {
+                    Position = UDim2.fromOffset(15, 0), Size = UDim2.new(1, -(rightPad + 15), 1, 0), ZIndex = 21,
+                })
+                if tagTxt then
+                    local chip = new("Frame", {
+                        BackgroundColor3 = col, BackgroundTransparency = 0.76,
+                        AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, sel and -32 or -10, 0.5, 0), Size = UDim2.fromOffset(66, 22), ZIndex = 21,
+                    }, it)
+                    corner(chip, 6)
+                    stroke(chip, col, 1, 0.35)
+                    Txt(chip, tagTxt, 11, TH.WBold, lighten(col, 0.2), {Size = UDim2.fromScale(1, 1), TextXAlignment = TH.XC, ZIndex = 22})
+                end
+                if sel then
+                    local ck = new("Frame", {BackgroundColor3 = col, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(20, 20), ZIndex = 21}, it)
+                    corner(ck, 10)
+                    Txt(ck, "✓", 12, TH.WBold, Color3.new(1, 1, 1), {Size = UDim2.fromScale(1, 1), TextXAlignment = TH.XC, ZIndex = 22})
+                end
+                track(it.MouseEnter:Connect(function()
+                    tw(it, 0.1, {BackgroundTransparency = sel and 0.62 or 0.18})
+                    tw(itSt, 0.1, {Color = col, Transparency = 0.2})
+                end))
+                track(it.MouseLeave:Connect(function()
+                    tw(it, 0.1, {BackgroundTransparency = sel and 0.74 or 0.42})
+                    tw(itSt, 0.1, {Color = sel and col or TH.Stroke, Transparency = sel and 0.25 or 0.55})
+                end))
+                onTap(it, function()
+                    Cfg[key] = o[2]
+                    closeDrawer()
+                    refresh()
+                    markDirty()
+                    if onChange then task.spawn(function() pcall(onChange, o[2], o[1]) end) end
+                end)
+            end
+            local cnt = #opts
+            local contentH = cnt * rowH + math.max(0, cnt - 1) * 4 + 14
+            local visH = math.min(contentH, 232)
+            listSf.CanvasSize = UDim2.fromOffset(0, contentH)
+            drawerHost.Size = UDim2.new(1, 0, 0, visH + 10)
+        end
+
+        local function openDrawer()
+            if type(UI.ActiveDropdownClose) == "function" and UI.ActiveDropdownClose ~= closeDrawer then
+                pcall(UI.ActiveDropdownClose)
+            end
+            UI.ActiveDropdownClose = closeDrawer
+            isOpen = true
+            local fresh = getOpts(true)
+            populate(fresh)
+            drawerHost.Visible = true
+            chevTxt.Rotation = 180
+            chevBox.BackgroundColor3 = TH.Accent
+            chevBox.BackgroundTransparency = 0.1
+            chevTxt.TextColor3 = Color3.new(1, 1, 1)
+            bst.Color = TH.Accent
+            bst.Transparency = 0.08
+            chevSt.Color = lighten(TH.Accent, 0.3)
+        end
+
         refresh()
         UI.Refreshers[#UI.Refreshers + 1] = refresh
         track(btn.MouseEnter:Connect(function()
-            tw(btn, 0.12, {BackgroundColor3 = TH.Hover})
-            tw(bst, 0.12, {Color = TH.Accent, Transparency = 0.12})
-            tw(chevSt, 0.12, {Color = TH.Accent, Transparency = 0.15})
+            if not isOpen then
+                tw(bst, 0.12, {Color = TH.Accent, Transparency = 0.12})
+                tw(chevSt, 0.12, {Color = TH.Accent, Transparency = 0.15})
+            end
         end))
         track(btn.MouseLeave:Connect(function()
-            tw(btn, 0.12, {BackgroundColor3 = TH.Row})
-            tw(bst, 0.12, {Color = TH.Stroke, Transparency = 0.2})
-            tw(chevSt, 0.12, {Color = TH.Stroke, Transparency = 0.3})
+            if not isOpen then
+                tw(bst, 0.12, {Color = TH.Stroke, Transparency = 0.14})
+                tw(chevSt, 0.12, {Color = TH.Stroke, Transparency = 0.24})
+            end
         end))
         onTap(btn, function()
-            local fresh = getOpts(true)
-            openList(btn, fresh, Cfg[key], function(v, lab)
-                Cfg[key] = v
-                refresh()
-                markDirty()
-                if onChange then task.spawn(function() pcall(onChange, v, lab) end) end
-            end)
+            if isOpen then closeDrawer() else openDrawer() end
         end)
-        regRow(P, row, labelVal)
-        return row, refresh
+        regRow(P, wrap, labelVal)
+        return wrap, refresh
     end
 
     function W.Number(body, P, labelVal, key, minV, maxV, onChange)
@@ -1376,27 +1505,39 @@ local function main()
     local function mkBtn(parent, labelVal, cb, style, size)
         local primary, danger = style == "primary", style == "danger"
         local b = new("TextButton", {
-            Text = "", AutoButtonColor = false, BackgroundColor3 = TH.Row,
-            BackgroundTransparency = primary and 1 or 0, Size = size or UDim2.new(1, 0, 0, 36), ZIndex = 16,
+            Text = "", AutoButtonColor = false, BackgroundColor3 = Color3.new(1, 1, 1),
+            BackgroundTransparency = primary and 1 or 0, Size = size or UDim2.new(1, 0, 0, 38), ClipsDescendants = true, ZIndex = 16,
         }, parent)
-        corner(b, 9)
+        corner(b, 10)
         if primary then
-            local bg = new("Frame", {BackgroundColor3 = Color3.new(1, 1, 1), Size = UDim2.fromScale(1, 1), ZIndex = 16}, b)
-            corner(bg, 9)
+            local bg = new("Frame", {BackgroundColor3 = Color3.new(1, 1, 1), Size = UDim2.fromScale(1, 1), ClipsDescendants = true, ZIndex = 16}, b)
+            corner(bg, 10)
             local g = new("UIGradient", {Rotation = 15}, bg)
             bindA(g, "Color", "seq")
-            stroke(bg, Color3.new(1, 1, 1), 1.1, 0.52)
-            track(b.MouseEnter:Connect(function() tw(bg, 0.12, {BackgroundTransparency = 0.14}) end))
+            stroke(bg, Color3.new(1, 1, 1), 1.2, 0.44)
+            local sheen = new("Frame", {BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.80, Size = UDim2.fromOffset(90, 120), Position = UDim2.new(-0.25, 0, -0.5, 0), Rotation = 22, Visible = Cfg.GlowFX, ZIndex = 17}, bg)
+            new("UIGradient", {Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.25), NumberSequenceKeypoint.new(1, 1)})}, sheen)
+            UI.Shimmers[#UI.Shimmers + 1] = sheen
+            track(b.MouseEnter:Connect(function() tw(bg, 0.12, {BackgroundTransparency = 0.12}) end))
             track(b.MouseLeave:Connect(function() tw(bg, 0.12, {BackgroundTransparency = 0}) end))
+        elseif danger then
+            new("UIGradient", {Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(54, 22, 32), Color3.fromRGB(32, 14, 21))}, b)
+            local dst = stroke(b, TH.Red, 1.2, 0.35)
+            track(b.MouseEnter:Connect(function() tw(dst, 0.12, {Transparency = 0.08}) end))
+            track(b.MouseLeave:Connect(function() tw(dst, 0.12, {Transparency = 0.35}) end))
         else
-            stroke(b, danger and TH.Red or TH.Stroke, 1.1, danger and 0.42 or 0.18)
-            track(b.MouseEnter:Connect(function() tw(b, 0.12, {BackgroundColor3 = TH.Hover}) end))
-            track(b.MouseLeave:Connect(function() tw(b, 0.12, {BackgroundColor3 = TH.Row}) end))
+            new("UIGradient", {Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(34, 39, 62), Color3.fromRGB(20, 24, 39))}, b)
+            local sst = stroke(b, TH.Stroke, 1.2, 0.14)
+            local lip = new("Frame", {Size = UDim2.fromOffset(3, 18), AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 6, 0.5, 0), ZIndex = 17}, b)
+            corner(lip, 2)
+            bindA(lip, "BackgroundColor3")
+            track(b.MouseEnter:Connect(function() tw(sst, 0.12, {Color = TH.Accent, Transparency = 0.12}) end))
+            track(b.MouseLeave:Connect(function() tw(sst, 0.12, {Color = TH.Stroke, Transparency = 0.14}) end))
         end
         local lbl = Txt(b, labelVal, 14, TH.WBold, primary and Color3.new(1, 1, 1) or (danger and TH.Red or TH.Text), {
             Size = UDim2.fromScale(1, 1), TextXAlignment = TH.XC, ZIndex = 18,
         })
-        if primary then new("UIStroke", {Color = Color3.new(0, 0, 0), Thickness = 1, Transparency = 0.7}, lbl) end
+        if primary then new("UIStroke", {Color = Color3.new(0, 0, 0), Thickness = 1, Transparency = 0.65}, lbl) end
         onTap(b, function()
             task.spawn(function()
                 local ok, e = pcall(cb, b, lbl)
@@ -1457,21 +1598,23 @@ local function main()
     end
 
     function W.Tile(parent, titleVal, iconKind, getter)
-        local t = new("Frame", {BackgroundColor3 = TH.Panel, BackgroundTransparency = 0.05, ClipsDescendants = true, ZIndex = 15}, parent)
-        corner(t, 13)
-        local tst = stroke(t, TH.Stroke, 1.15, 0.12)
+        local t = new("Frame", {BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.04, ClipsDescendants = true, ZIndex = 15}, parent)
+        corner(t, 14)
+        new("UIGradient", {Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(24, 28, 46), Color3.fromRGB(14, 16, 28))}, t)
+        local tst = stroke(t, TH.Stroke, 1.2, 0.12)
         local topHair = new("Frame", {BackgroundColor3 = Color3.new(1, 1, 1), Size = UDim2.new(1, 0, 0, 2), ZIndex = 17}, t)
-        bindA(new("UIGradient", {Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(0.7, 0.7), NumberSequenceKeypoint.new(1, 1)})}, topHair), "Color", "seq")
-        local wash = new("Frame", {BackgroundTransparency = 0.85, Size = UDim2.fromScale(1, 1), ZIndex = 15}, t)
+        bindA(new("UIGradient", {Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(0.7, 0.55), NumberSequenceKeypoint.new(1, 0.95)})}, topHair), "Color", "prism")
+        local wash = new("Frame", {BackgroundTransparency = 0.80, Size = UDim2.fromScale(1, 1), ZIndex = 15}, t)
         bindA(wash, "BackgroundColor3")
         new("UIGradient", {Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(1, 1)})}, wash)
-        local icoBg = new("Frame", {BackgroundColor3 = TH.Row, BackgroundTransparency = 0.1, Size = UDim2.fromOffset(28, 28), Position = UDim2.fromOffset(12, 10), ZIndex = 16}, t)
-        corner(icoBg, 8)
-        bindA(stroke(icoBg, TH.Accent, 1, 0.4), "Color")
-        drawVectorIcon(icoBg, iconKind, 15, TH.Text, 17)
-        Txt(t, titleVal, 12, TH.WBold, TH.Sub, {Position = UDim2.fromOffset(48, 14), Size = UDim2.new(1, -56, 0, 20), ZIndex = 16})
-        local v = Txt(t, "--", 23, TH.WBold, TH.Text, {Position = UDim2.fromOffset(14, 44), Size = UDim2.new(1, -24, 0, 28), ZIndex = 16})
-        track(t.MouseEnter:Connect(function() tw(tst, 0.14, {Color = TH.Accent, Transparency = 0.2}) end))
+        local icoBg = new("Frame", {BackgroundColor3 = Color3.new(1, 1, 1), Size = UDim2.fromOffset(30, 30), Position = UDim2.fromOffset(12, 10), ZIndex = 16}, t)
+        corner(icoBg, 9)
+        bindA(new("UIGradient", {Rotation = 35}, icoBg), "Color", "seq")
+        stroke(icoBg, Color3.new(1, 1, 1), 1, 0.45)
+        drawVectorIcon(icoBg, iconKind, 15, Color3.new(1, 1, 1), 17)
+        Txt(t, titleVal, 12, TH.WBold, TH.Sub, {Position = UDim2.fromOffset(50, 15), Size = UDim2.new(1, -58, 0, 20), ZIndex = 16})
+        local v = Txt(t, "--", 24, TH.WBold, TH.Text, {Position = UDim2.fromOffset(14, 44), Size = UDim2.new(1, -24, 0, 30), ZIndex = 16})
+        track(t.MouseEnter:Connect(function() tw(tst, 0.14, {Color = TH.Accent, Transparency = 0.18}) end))
         track(t.MouseLeave:Connect(function() tw(tst, 0.14, {Color = TH.Stroke, Transparency = 0.12}) end))
         UI.Live[#UI.Live + 1] = function()
             if not v.Parent then return false end
@@ -2476,9 +2619,10 @@ local function main()
 
     safePage("Dashboard", function()
         local P = newPage("overview", "overview", L("Dashboard", "แดชบอร์ด"))
-        local hero = new("Frame", {BackgroundColor3 = TH.Panel, BackgroundTransparency = 0.04, Size = UDim2.new(1, 0, 0, 112), ClipsDescendants = true, ZIndex = 15}, P.full)
-        corner(hero, 15)
-        bindA(stroke(hero, TH.Accent, 1.25, 0.4), "Color")
+        local hero = new("Frame", {BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.03, Size = UDim2.new(1, 0, 0, 114), ClipsDescendants = true, ZIndex = 15}, P.full)
+        corner(hero, 16)
+        new("UIGradient", {Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(24, 28, 48), Color3.fromRGB(13, 16, 28))}, hero)
+        bindA(stroke(hero, TH.Accent, 1.35, 0.32), "Color")
         local topLine = new("Frame", {BackgroundColor3 = Color3.new(1, 1, 1), Size = UDim2.new(1, 0, 0, 2), ZIndex = 17}, hero)
         bindA(new("UIGradient", {}, topLine), "Color", "prism")
         local hg = new("Frame", {BackgroundTransparency = 0.76, Size = UDim2.fromScale(1, 1), ZIndex = 15}, hero)
@@ -2911,7 +3055,7 @@ local function main()
             return "Unknown"
         end)
         W.Info(ab, P, L("Live hook (getgc)", "ลิงก์ตารางเกม (getgc)"), function() return type(getgc) == "function" and L("Supported", "รองรับ") or L("Not supported", "ไม่รองรับ") end)
-        W.Info(ab, P, L("Edition", "เวอร์ชัน"), function() return "Celestial Vector Obsidian v8.0" end)
+        W.Info(ab, P, L("Edition", "เวอร์ชัน"), function() return "Celestial Prism Ultra v9.0" end)
         W.Button(ab, P, L("Unload Hub", "ปิดฮับ"), function() if GENV.NF_APL then GENV.NF_APL.Cleanup() end end, "danger")
     end)
 
@@ -3110,12 +3254,13 @@ local function main()
 
         onTap(UI.ProfBtn, function()
             closePopups()
+            popupGuardUntil = os.clock() + 0.25
             UI.Catcher.BackgroundTransparency = 0.52
             UI.Overlay.Visible = true
             local pos, size = relPos(UI.ProfBtn)
-            local winW = math.max(320, UI.Overlay.AbsoluteSize.X / math.max(0.1, UI.HScale.Scale))
+            local winW = math.max(320, UI.Win.AbsoluteSize.X / math.max(0.1, UI.HScale.Scale))
             local cardW = 304
-            local cardX = math.clamp(pos.X + size.X - cardW, 12, winW - cardW - 12)
+            local cardX = math.clamp(pos.X + size.X - cardW, 12, math.max(12, winW - cardW - 12))
             local cardY = pos.Y + size.Y + 8
             local rows = {
                 {L("User ID", "ไอดีผู้ใช้"), function() return tostring(LP.UserId) end},
@@ -3129,10 +3274,11 @@ local function main()
                 {L("Game link", "การเชื่อมต่อ"), function() return Rt.Hook end},
             }
             local card = new("Frame", {
-                BackgroundColor3 = TH.Pop, BackgroundTransparency = 0.02, Position = UDim2.fromOffset(cardX, cardY),
+                BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.02, Position = UDim2.fromOffset(cardX, cardY),
                 Size = UDim2.fromOffset(cardW, 112 + #rows * 28 + 18), ClipsDescendants = true, ZIndex = 125, Active = true,
             }, UI.Overlay)
-            corner(card, 14)
+            corner(card, 15)
+            new("UIGradient", {Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(24, 28, 46), Color3.fromRGB(13, 15, 27))}, card)
             bindA(stroke(card, TH.Accent, 1.5, 0.16), "Color")
             local band = new("Frame", {BackgroundTransparency = 0.42, Size = UDim2.new(1, 0, 0, 62), ZIndex = 126}, card)
             bindA(band, "BackgroundColor3")
@@ -3368,19 +3514,28 @@ local function main()
         end
 
         if UI.Holder.Visible then
-            UI.LogoGrad.Rotation = (animT * 52) % 360
-            UI.ProfGrad.Rotation = (animT * 75) % 360
-            if Cfg.GlowFX then
-                UI.RimGrad.Rotation = (animT * 32) % 360
-                UI.Glow.BackgroundTransparency = 0.87 + 0.04 * math.sin(animT * 1.6)
-                UI.BlobA.Position = UDim2.fromOffset(-130 + math.sin(animT * 0.65) * 42, -140 + math.cos(animT * 0.52) * 32)
-                UI.BlobB.Position = UDim2.new(1, -240 + math.cos(animT * 0.6) * 36, 1, -220 + math.sin(animT * 0.48) * 30)
-                UI.BlobC.Position = UDim2.new(0.55, -170 + math.sin(animT * 0.4) * 55, 0.15, -80 + math.cos(animT * 0.35) * 24)
-                local phase = ((animT * 0.28) % 1.55) - 0.28
-                for _, bm in ipairs(UI.Shimmers) do
-                    if bm.Parent then bm.Position = UDim2.new(phase, 0, -0.5, 0) end
+            pcall(function()
+                UI.LogoGrad.Rotation = (animT * 52) % 360
+                UI.ProfGrad.Rotation = (animT * 75) % 360
+                if Cfg.GlowFX then
+                    UI.RimGrad.Rotation = (animT * 32) % 360
+                    UI.Glow.BackgroundTransparency = 0.86 + 0.04 * math.sin(animT * 1.6)
+                    UI.BlobA.Position = UDim2.fromOffset(-140 + math.sin(animT * 0.65) * 44, -150 + math.cos(animT * 0.52) * 34)
+                    UI.BlobB.Position = UDim2.new(1, -240 + math.cos(animT * 0.6) * 38, 1, -220 + math.sin(animT * 0.48) * 32)
+                    UI.BlobC.Position = UDim2.new(0.55, -180 + math.sin(animT * 0.4) * 58, 0.15, -80 + math.cos(animT * 0.35) * 26)
+                    for _, mt in ipairs(UI.Motes) do
+                        if mt.o and mt.o.Parent then
+                            local t = animT * mt.sp + mt.ph
+                            mt.o.Position = UDim2.fromScale(mt.bx + math.sin(t) * 0.018, mt.by + math.cos(t * 0.85) * 0.022)
+                            mt.o.BackgroundTransparency = 0.32 + 0.35 * (0.5 + 0.5 * math.sin(t * 2.1))
+                        end
+                    end
+                    local phase = ((animT * 0.28) % 1.55) - 0.28
+                    for _, bm in ipairs(UI.Shimmers) do
+                        if bm.Parent then bm.Position = UDim2.new(phase, 0, -0.5, 0) end
+                    end
                 end
-            end
+            end)
         end
         if UI.Orb.Visible then UI.OrbGrad.Rotation = (animT * 92) % 360 end
 
@@ -3583,7 +3738,7 @@ local function main()
         Rt.Hook = linked and "LIVE SYNC" or (G.Remotes and "REMOTE MODE" or "LOADING")
         UI.FootDot.BackgroundColor3 = linked and TH.Green or (G.Remotes and TH.Yellow or TH.Red)
         UI.TeleDot.BackgroundColor3 = linked and TH.Green or (G.Remotes and TH.Green or TH.Yellow)
-        UI.FootTxt.Text = Rt.Hook .. "  •  v8.0"
+        UI.FootTxt.Text = Rt.Hook .. "  •  v9.0"
     end)
 
     loop(2, function() if Env.Dirty and Cfg.AutoSave then saveCfg() end end)
@@ -3627,7 +3782,7 @@ local function main()
         end,
     }
 
-    notify(L("NONGFINLAND HUB", "NONGFINLAND HUB"), L("Celestial Vector Obsidian v8.0 loaded • Press " .. Cfg.ToggleKey .. " to hide", "โหลด Celestial Vector Obsidian v8.0 แล้ว • กด " .. Cfg.ToggleKey .. " เพื่อซ่อน"), "ok")
+    notify(L("NONGFINLAND HUB", "NONGFINLAND HUB"), L("Celestial Prism Ultra v9.0 loaded • Press " .. Cfg.ToggleKey .. " to hide", "โหลด Celestial Prism Ultra v9.0 แล้ว • กด " .. Cfg.ToggleKey .. " เพื่อซ่อน"), "ok")
 end
 
 local ok, err = pcall(main)
