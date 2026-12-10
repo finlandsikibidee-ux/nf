@@ -1,9 +1,8 @@
 --[[
-    NongFinland Hub | Saimai Town Edition (macOS Ultra Glass OS v6.0)
+    NongFinland Hub | Saimai Town Edition (Carbon-Obsidian Studio OS v7.0)
     Target PlaceId: 94073499984480 | GameId: 10780708770
     Auto Run is locked strictly to Saimai Town (game.GameId == 10780708770).
-    Skin Unlock Engine: Real SaimaiWeaponModels 3D swap, SaimaiUI SkinData unlock hooks,
-    native RainbowUI.SkinHitFx combat/kill FX, plus optional Aura / Slash Trail / Arcs VFX.
+    Skin Engine: Integrated Saimai Skin Unlock Runtime (SaimaiWeaponModels + native RainbowUI.SkinHitFx).
 ]]
 
 do
@@ -67,58 +66,58 @@ local Env = type(getgenv) == "function" and getgenv() or _G
 
 local Themes = {
     crimson = {
-        Name   = "Crimson Nova",
-        Accent = Color3.fromRGB(235, 36, 86),
-        Bright = Color3.fromRGB(255, 118, 152),
-        Deep   = Color3.fromRGB(150, 14, 52),
-        GlowB  = Color3.fromRGB(120, 42, 235),
+        Name   = "Tokyo Noir",
+        Accent = Color3.fromRGB(255, 42, 84),
+        Bright = Color3.fromRGB(255, 138, 164),
+        Deep   = Color3.fromRGB(132, 14, 42),
+        GlowB  = Color3.fromRGB(245, 196, 81),
     },
     sakura = {
-        Name   = "Sakura Glass",
-        Accent = Color3.fromRGB(240, 74, 162),
-        Bright = Color3.fromRGB(255, 175, 224),
-        Deep   = Color3.fromRGB(152, 22, 82),
-        GlowB  = Color3.fromRGB(92, 178, 255),
+        Name   = "Shibuya Gold",
+        Accent = Color3.fromRGB(244, 190, 79),
+        Bright = Color3.fromRGB(255, 232, 168),
+        Deep   = Color3.fromRGB(128, 86, 18),
+        GlowB  = Color3.fromRGB(255, 108, 62),
     },
     cyan = {
-        Name   = "Aurora Prism",
-        Accent = Color3.fromRGB(14, 186, 222),
-        Bright = Color3.fromRGB(125, 238, 255),
-        Deep   = Color3.fromRGB(12, 108, 148),
-        GlowB  = Color3.fromRGB(139, 92, 246),
+        Name   = "Surgical Ice",
+        Accent = Color3.fromRGB(26, 214, 245),
+        Bright = Color3.fromRGB(158, 244, 255),
+        Deep   = Color3.fromRGB(10, 96, 132),
+        GlowB  = Color3.fromRGB(88, 124, 255),
     },
     violet = {
-        Name   = "Phantom Violet",
-        Accent = Color3.fromRGB(148, 92, 255),
-        Bright = Color3.fromRGB(205, 182, 255),
-        Deep   = Color3.fromRGB(88, 30, 185),
-        GlowB  = Color3.fromRGB(236, 72, 153),
+        Name   = "Royal Amethyst",
+        Accent = Color3.fromRGB(156, 102, 255),
+        Bright = Color3.fromRGB(218, 194, 255),
+        Deep   = Color3.fromRGB(74, 34, 156),
+        GlowB  = Color3.fromRGB(242, 74, 148),
     },
     emerald = {
-        Name   = "Emerald Cyber",
-        Accent = Color3.fromRGB(16, 198, 134),
-        Bright = Color3.fromRGB(120, 245, 192),
-        Deep   = Color3.fromRGB(6, 116, 82),
-        GlowB  = Color3.fromRGB(56, 189, 248),
+        Name   = "Phantom Jade",
+        Accent = Color3.fromRGB(20, 214, 138),
+        Bright = Color3.fromRGB(152, 250, 206),
+        Deep   = Color3.fromRGB(10, 104, 68),
+        GlowB  = Color3.fromRGB(48, 188, 246),
     },
 }
 
 local Pal = {
-    BgWin     = Color3.fromRGB(10, 11, 17),
-    BgSide    = Color3.fromRGB(14, 15, 22),
-    BgCard    = Color3.fromRGB(20, 22, 32),
-    BgCardHov = Color3.fromRGB(28, 31, 45),
-    BgPanel   = Color3.fromRGB(16, 18, 26),
-    BgInput   = Color3.fromRGB(19, 21, 31),
-    Border    = Color3.fromRGB(44, 48, 66),
+    BgWin     = Color3.fromRGB(8, 9, 13),
+    BgSide    = Color3.fromRGB(11, 12, 18),
+    BgCard    = Color3.fromRGB(16, 18, 26),
+    BgCardHov = Color3.fromRGB(23, 26, 38),
+    BgPanel   = Color3.fromRGB(13, 15, 22),
+    BgInput   = Color3.fromRGB(15, 17, 25),
+    Border    = Color3.fromRGB(36, 40, 56),
     Text      = Color3.fromRGB(246, 248, 255),
-    Sub       = Color3.fromRGB(154, 160, 182),
-    Muted     = Color3.fromRGB(102, 108, 128),
-    Green     = Color3.fromRGB(34, 211, 106),
-    Amber     = Color3.fromRGB(250, 176, 32),
-    Red       = Color3.fromRGB(244, 72, 92),
-    Cyan      = Color3.fromRGB(56, 189, 248),
-    Purple    = Color3.fromRGB(172, 92, 255),
+    Sub       = Color3.fromRGB(150, 158, 184),
+    Muted     = Color3.fromRGB(96, 104, 128),
+    Green     = Color3.fromRGB(34, 218, 126),
+    Amber     = Color3.fromRGB(245, 196, 81),
+    Red       = Color3.fromRGB(255, 62, 92),
+    Cyan      = Color3.fromRGB(42, 214, 245),
+    Purple    = Color3.fromRGB(168, 106, 255),
     MacRed    = Color3.fromRGB(255, 95, 86),
     MacYellow = Color3.fromRGB(255, 189, 46),
     MacGreen  = Color3.fromRGB(39, 201, 63),
@@ -175,63 +174,27 @@ local Cfg = {
     EspMaxDist      = 240,
     IgnoreFriends   = false,
 
-    -- Client Skins & VFX
-    SkinBat         = "y2k",
+    -- Client Skins
+    SkinBat         = "default",
     SkinKnife       = "default",
     SkinHitFxMode   = "kill",
-    SkinFxOnHit     = true,
-    SkinVfxTrail    = true,
-    SkinVfxArcs     = true,
-    SkinScreenFx    = true,
-}
-
--- Exact texture & audio IDs verified from Saimai_Town_20261210_010238.lua (FivemSkinFx / SkinHitFx / WeaponSkins)
-local FxTex = {
-    Fire            = "rbxasset://textures/particles/fire_main.dds",
-    Smoke           = "rbxasset://textures/particles/smoke_main.dds",
-    Sparkles        = "rbxasset://textures/particles/sparkles_main.dds",
-    RgbSmoke        = "rbxassetid://113251448416518",
-    Y2kHeart        = "rbxassetid://99242885800896",
-    Y2kGlowHearts   = "rbxassetid://106149070257663",
-    ChickenHead     = "rbxassetid://121258886564612",
-    SaimaiLogo      = "rbxassetid://112405650172379",
-    CcCrimsonExpl   = "rbxassetid://99956387430125",
-    CcShockwave     = "rbxassetid://116538791681137",
-    CcMetalSpark    = "rbxassetid://92840023291819",
-    CcSilverRing    = "rbxassetid://106702857020643",
-    CcLightning     = "rbxassetid://82739646817348",
-    CcEnergySpiral  = "rbxassetid://92071181511255",
-    CcDarkSmoke     = "rbxassetid://120858597856622",
-    CcGlowParticle  = "rbxassetid://108157649193830",
-    ThunderArcs     = "rbxassetid://133963455628386",
-    ScreenY2k       = "rbxassetid://91151512500124",
-    ScreenChicken   = "rbxassetid://116603874835326",
-}
-
-local FxSounds = {
-    hit_default = { id = "rbxassetid://94189780628667", vol = 0.7, speed = 1.15 },
-    firered     = { id = "rbxassetid://94189780628667", vol = 1.1, speed = 1.0 },
-    purple      = { id = "rbxassetid://94189780628667", vol = 1.1, speed = 1.06 },
-    fm_y2k      = { id = "rbxassetid://125184592449347", vol = 0.8, speed = 1.0 },
-    fm_chicken  = { id = "rbxassetid://77099205203954",  vol = 0.35, speed = 1.25 },
-    fm_cursedchain = { id = "rbxassetid://81703923577875", vol = 0.85, speed = 1.0 },
 }
 
 local SkinCatalog = {
     bat = {
-        { id = "default",     name = "Default",        rarity = "Common",    tag = "Rainbow VFX", tmpl = "SaimaiTown_Poolcue",    hitFx = "nf_rainbow",    accent = Color3.fromRGB(190, 150, 255), body = Color3.fromRGB(165, 130, 240), trim = Color3.fromRGB(120, 245, 255), meshId = "", colorMap = "", auraTex = FxTex.RgbSmoke,      auraGrid = nil,                            burstTex = FxTex.Sparkles,      arcCol = Color3.fromRGB(190, 220, 255), screenFx = "", descEN = "Upgraded pastel rainbow prism aura, star trail & rainbow hit burst.", descTH = "ไม้พลูสีรุ้งพาสเทล + ออร่ารุ้งระยิบระยับ + เอฟเฟกต์ตีติดดาว" },
-        { id = "firered",     name = "Firered",        rarity = "Epic",      tag = "Full VFX",    tmpl = "Firered_Poolcue",       hitFx = "firered",       accent = Color3.fromRGB(255, 62, 52),   body = Color3.fromRGB(145, 24, 24),   trim = Color3.fromRGB(255, 175, 85),  meshId = "", colorMap = "", auraTex = FxTex.Fire,          auraGrid = nil,                            burstTex = FxTex.Fire,          arcCol = Color3.fromRGB(255, 110, 65),  screenFx = "", descEN = "Crimson-black poolcue with fire aura, red electric arcs & inferno hit burst.", descTH = "ไม้พลูแดงดำพันโซ่เงิน + ไฟแดงลุก + สายฟ้าแดงแลบตลอดเวลา" },
-        { id = "purple",      name = "Purple",         rarity = "Epic",      tag = "Full VFX",    tmpl = "Purple_Poolcue",        hitFx = "purple",        accent = Color3.fromRGB(178, 72, 255),  body = Color3.fromRGB(85, 28, 150),   trim = Color3.fromRGB(224, 165, 255), meshId = "", colorMap = "", auraTex = FxTex.ThunderArcs,   auraGrid = nil,                            burstTex = FxTex.Fire,          arcCol = Color3.fromRGB(208, 130, 255), screenFx = "", descEN = "Violet plasma poolcue with crackling lightning arcs & thunder hit burst.", descTH = "ไม้พลูม่วงดำพันโซ่เงิน + สายฟ้าม่วงแลบ + ระเบิดไฟม่วงตอนตี" },
-        { id = "y2k",         name = "Y2K Set",        rarity = "Legendary", tag = "Full VFX",    tmpl = "DzY2k_Poolcue",         hitFx = "fm_y2k",        accent = Color3.fromRGB(255, 32, 138),  body = Color3.fromRGB(242, 165, 204), trim = Color3.fromRGB(255, 232, 245), meshId = "", colorMap = "rbxassetid://77067817427153", auraTex = FxTex.Y2kGlowHearts, auraGrid = Enum.ParticleFlipbookLayout.Grid2x2, burstTex = FxTex.Y2kHeart, arcCol = Color3.fromRGB(255, 110, 195), screenFx = FxTex.ScreenY2k, descEN = "Y2K heart poolcue with floating glow hearts, neon pink trail & Y2K burst + SFX.", descTH = "ไม้พลูหัวใจ Y2K + หัวใจเรืองแสงลอยรอบไม้ + เสียง/กรอบจอ + ระเบิดหัวใจ" },
-        { id = "chicken",     name = "Rubber Chicken", rarity = "Limited",   tag = "Full VFX",    tmpl = "RubberChicken_Poolcue", hitFx = "fm_chicken",    accent = Color3.fromRGB(255, 214, 40),  body = Color3.fromRGB(255, 210, 48),  trim = Color3.fromRGB(255, 110, 42),  meshId = "rbxassetid://103981923178414", colorMap = "rbxassetid://71479174370781", auraTex = FxTex.ChickenHead, auraGrid = nil, burstTex = FxTex.ChickenHead, arcCol = Color3.fromRGB(255, 224, 90), screenFx = FxTex.ScreenChicken, descEN = "Limited rubber chicken poolcue with spinning chicken heads, squawk SFX & screen FX.", descTH = "ไม้พลูไก่ยางลิมิเตด + หัวไก่ลอยรอบไม้ + เสียงไก่ร้อง + กรอบจอ" },
-        { id = "stlsaimai",   name = "Saimai Town",    rarity = "Legendary", tag = "Full VFX",    tmpl = "StlSaimai_Poolcue",     hitFx = "fm_stlsaimai",  accent = Color3.fromRGB(255, 120, 210), body = Color3.fromRGB(255, 130, 215), trim = Color3.fromRGB(96, 200, 255),  meshId = "rbxassetid://124570300057798", colorMap = "rbxassetid://82424559509118", auraTex = FxTex.SaimaiLogo, auraGrid = nil, burstTex = FxTex.SaimaiLogo, arcCol = Color3.fromRGB(130, 215, 255), screenFx = "", descEN = "Pink-cyan Saimai Town signature poolcue with floating emblem aura & pop burst.", descTH = "ไม้พลูชมพูฟ้า Saimai Town + โลโก้ลอยรอบไม้ + ระเบิดโลโก้เด้ง" },
-        { id = "shadowchain", name = "Shadow Chain",   rarity = "Legendary", tag = "Full VFX",    tmpl = "ShadowChain_Poolcue",   hitFx = "fm_cursedchain",accent = Color3.fromRGB(228, 38, 72),   body = Color3.fromRGB(26, 24, 34),    trim = Color3.fromRGB(155, 95, 255),  meshId = "", colorMap = "", auraTex = FxTex.CcGlowParticle, auraGrid = nil,                            burstTex = FxTex.CcCrimsonExpl, arcCol = Color3.fromRGB(255, 70, 95),   screenFx = "", descEN = "Cursed shadow poolcue with dark smoke, crimson shockwave & lightning explosion.", descTH = "ไม้พลูเงามืดพันโซ่ต้องสาป + ควันมืด + ระเบิดคลื่นพลังแดง + สายฟ้าฟาด" },
+        { id = "default",     name = "Default",        rarity = "Common",    tag = "Default",   tmpl = "SaimaiTown_Poolcue",    hitFx = "",               accent = Color3.fromRGB(190, 150, 255), body = Color3.fromRGB(165, 130, 240), trim = Color3.fromRGB(120, 245, 255), meshId = "", colorMap = "", descEN = "Default Saimai Town poolcue.", descTH = "ไม้พลูมาตรฐานของเกม Saimai Town" },
+        { id = "firered",     name = "Firered",        rarity = "Epic",      tag = "Skin",      tmpl = "Firered_Poolcue",       hitFx = "firered",        accent = Color3.fromRGB(255, 62, 52),   body = Color3.fromRGB(145, 24, 24),   trim = Color3.fromRGB(255, 175, 85),  meshId = "", colorMap = "", descEN = "Crimson-black Firered poolcue with native hit FX.", descTH = "ไม้พลู Firered แดงดำ พร้อมเอฟเฟกต์แท้จากเกม" },
+        { id = "purple",      name = "Purple",         rarity = "Epic",      tag = "Skin",      tmpl = "Purple_Poolcue",        hitFx = "purple",         accent = Color3.fromRGB(178, 72, 255),  body = Color3.fromRGB(85, 28, 150),   trim = Color3.fromRGB(224, 165, 255), meshId = "", colorMap = "", descEN = "Violet Purple poolcue with native hit FX.", descTH = "ไม้พลู Purple ม่วงดำ พร้อมเอฟเฟกต์แท้จากเกม" },
+        { id = "y2k",         name = "Y2K Set",        rarity = "Legendary", tag = "Skin",      tmpl = "DzY2k_Poolcue",         hitFx = "fm_y2k",         accent = Color3.fromRGB(255, 32, 138),  body = Color3.fromRGB(242, 165, 204), trim = Color3.fromRGB(255, 232, 245), meshId = "", colorMap = "rbxassetid://77067817427153", descEN = "Y2K heart poolcue with native hit FX.", descTH = "ไม้พลูหัวใจ Y2K พร้อมเอฟเฟกต์แท้จากเกม" },
+        { id = "chicken",     name = "Rubber Chicken", rarity = "Limited",   tag = "Skin",      tmpl = "RubberChicken_Poolcue", hitFx = "fm_chicken",     accent = Color3.fromRGB(255, 214, 40),  body = Color3.fromRGB(255, 210, 48),  trim = Color3.fromRGB(255, 110, 42),  meshId = "rbxassetid://103981923178414", colorMap = "rbxassetid://71479174370781", descEN = "Limited rubber chicken poolcue with native hit FX.", descTH = "ไม้พลูไก่ยางลิมิเตด พร้อมเอฟเฟกต์แท้จากเกม" },
+        { id = "stlsaimai",   name = "Saimai Town",    rarity = "Legendary", tag = "Skin",      tmpl = "StlSaimai_Poolcue",     hitFx = "fm_stlsaimai",   accent = Color3.fromRGB(255, 120, 210), body = Color3.fromRGB(255, 130, 215), trim = Color3.fromRGB(96, 200, 255),  meshId = "rbxassetid://124570300057798", colorMap = "rbxassetid://82424559509118", descEN = "Pink-cyan Saimai Town signature poolcue with native hit FX.", descTH = "ไม้พลู Saimai Town พร้อมเอฟเฟกต์แท้จากเกม" },
+        { id = "shadowchain", name = "Shadow Chain",   rarity = "Legendary", tag = "Skin",      tmpl = "ShadowChain_Poolcue",   hitFx = "fm_cursedchain", accent = Color3.fromRGB(228, 38, 72),   body = Color3.fromRGB(26, 24, 34),    trim = Color3.fromRGB(155, 95, 255),  meshId = "", colorMap = "", descEN = "Shadow Chain poolcue with native hit FX.", descTH = "ไม้พลู Shadow Chain พร้อมเอฟเฟกต์แท้จากเกม" },
     },
     knife = {
-        { id = "default", name = "Default", rarity = "Common",    tag = "Rainbow VFX", tmpl = "SaimaiTown_Bottle", hitFx = "nf_rainbow", accent = Color3.fromRGB(120, 235, 225), body = Color3.fromRGB(115, 235, 215), trim = Color3.fromRGB(220, 150, 255), meshId = "", colorMap = "", auraTex = FxTex.RgbSmoke,      auraGrid = nil,                            burstTex = FxTex.Sparkles, arcCol = Color3.fromRGB(145, 250, 245), screenFx = "", descEN = "Rainbow glass bottle with shimmering aura & prismatic slash trail.", descTH = "ปากฉลามขวดแก้วสีรุ้ง + ออร่ารุ้ง + รอยฟันสีรุ้งเรืองแสง" },
-        { id = "firered", name = "Firered", rarity = "Epic",      tag = "Full VFX",    tmpl = "Firered_Bottle",    hitFx = "firered",    accent = Color3.fromRGB(255, 62, 52),   body = Color3.fromRGB(165, 25, 28),   trim = Color3.fromRGB(255, 160, 75),  meshId = "", colorMap = "", auraTex = FxTex.Fire,          auraGrid = nil,                            burstTex = FxTex.Fire,     arcCol = Color3.fromRGB(255, 110, 65),  screenFx = "", descEN = "Crimson chain bottle with flame aura, red bolts & stab sparks.", descTH = "มีดแดงพันโซ่เงิน + ไฟแดงลุก + สายฟ้าแดงแลบรอบมีด" },
-        { id = "purple",  name = "Purple",  rarity = "Epic",      tag = "Full VFX",    tmpl = "Purple_Bottle",     hitFx = "purple",     accent = Color3.fromRGB(178, 72, 255),  body = Color3.fromRGB(108, 36, 176),  trim = Color3.fromRGB(220, 165, 255), meshId = "", colorMap = "", auraTex = FxTex.ThunderArcs,   auraGrid = nil,                            burstTex = FxTex.Fire,     arcCol = Color3.fromRGB(205, 125, 255), screenFx = "", descEN = "Violet chain bottle with thunder aura, plasma arcs & stab explosion.", descTH = "มีดม่วงพันโซ่เงิน + สายฟ้าม่วงแลบ + แทงติดระเบิดม่วง" },
-        { id = "y2k",     name = "Y2K Set", rarity = "Legendary", tag = "Full VFX",    tmpl = "DzY2k_Bottle",      hitFx = "fm_y2k",     accent = Color3.fromRGB(237, 59, 149),  body = Color3.fromRGB(246, 125, 185), trim = Color3.fromRGB(255, 224, 240), meshId = "", colorMap = "rbxassetid://101142868104738", auraTex = FxTex.Y2kGlowHearts, auraGrid = Enum.ParticleFlipbookLayout.Grid2x2, burstTex = FxTex.Y2kHeart, arcCol = Color3.fromRGB(255, 120, 200), screenFx = FxTex.ScreenY2k, descEN = "Y2K heart bottle with floating heart aura, slash trail & heart pop SFX.", descTH = "ปากฉลามหัวใจ Y2K + หัวใจลอยรอบมีด + แทงมีหัวใจเด้งพร้อมเสียง" },
+        { id = "default", name = "Default", rarity = "Common",    tag = "Default", tmpl = "SaimaiTown_Bottle", hitFx = "",        accent = Color3.fromRGB(120, 235, 225), body = Color3.fromRGB(115, 235, 215), trim = Color3.fromRGB(220, 150, 255), meshId = "", colorMap = "", descEN = "Default Saimai Town bottle.", descTH = "ปากฉลามมาตรฐานของเกม Saimai Town" },
+        { id = "firered", name = "Firered", rarity = "Epic",      tag = "Skin",    tmpl = "Firered_Bottle",    hitFx = "firered", accent = Color3.fromRGB(255, 62, 52),   body = Color3.fromRGB(165, 25, 28),   trim = Color3.fromRGB(255, 160, 75),  meshId = "", colorMap = "", descEN = "Firered bottle with native hit FX.", descTH = "ปากฉลาม Firered พร้อมเอฟเฟกต์แท้จากเกม" },
+        { id = "purple",  name = "Purple",  rarity = "Epic",      tag = "Skin",    tmpl = "Purple_Bottle",     hitFx = "purple",  accent = Color3.fromRGB(178, 72, 255),  body = Color3.fromRGB(108, 36, 176),  trim = Color3.fromRGB(220, 165, 255), meshId = "", colorMap = "", descEN = "Purple bottle with native hit FX.", descTH = "ปากฉลาม Purple พร้อมเอฟเฟกต์แท้จากเกม" },
+        { id = "y2k",     name = "Y2K Set", rarity = "Legendary", tag = "Skin",    tmpl = "DzY2k_Bottle",      hitFx = "fm_y2k",  accent = Color3.fromRGB(237, 59, 149),  body = Color3.fromRGB(246, 125, 185), trim = Color3.fromRGB(255, 224, 240), meshId = "", colorMap = "rbxassetid://101142868104738", descEN = "Y2K heart bottle with native hit FX.", descTH = "ปากฉลามหัวใจ Y2K พร้อมเอฟเฟกต์แท้จากเกม" },
     },
 }
 
@@ -247,9 +210,9 @@ local I18N = {
         subBrand      = "NONGFINLAND ULTRA OS",
         searchPh      = "Search features...",
         online        = "ONLINE",
-        bannerSub     = "/ Aurora macOS Edition • All-Skin VFX Engine",
+        bannerSub     = "/ Aurora macOS Edition • Saimai Skin Unlock",
         readyTitle    = "Ultra System Ready",
-        readyDesc     = "Saimai Town loaded • Client 3D Skins & Real-Time VFX Active",
+        readyDesc     = "Saimai Town loaded • Combat & Skin Unlock Active",
         quickInfo     = "Quick Info",
         gameLbl       = "Game",
         weaponLbl     = "Weapon",
@@ -260,35 +223,34 @@ local I18N = {
         pingLbl       = "Ping",
         uptimeLbl     = "Uptime",
         nonceLbl      = "Nonce",
-        skinsCardLbl  = "Active Skin VFX",
-        quoteText     = "\"Sleeker UI.\nEvery swing glows.\"",
+        skinsCardLbl  = "Active Skins",
+        quoteText     = "\"Sleeker UI.\nBuilt for Saimai.\"",
         quoteBy       = "/ NongFinland OS",
         tabBat        = "Bat",
-        tabBatDesc    = "Enhance bat crit hitbox, spin-boost moves and 3D VFX skins.",
+        tabBatDesc    = "Enhance bat crit hitbox, spin-boost moves and weapon skins.",
         tabKnife      = "Knife",
-        tabKnifeDesc  = "Enhance knife targeting, executions, easy emo and VFX skins.",
+        tabKnifeDesc  = "Enhance knife targeting, executions, easy emo and weapon skins.",
         tabFist       = "Fist & Kick",
         tabFistDesc   = "Enhance fast punch lock, guard break and heavy kick combat.",
         tabDef        = "Defense & Utility",
         tabDefDesc    = "Auto dodge, heal, armor, revive carry, ESP and safe mobility.",
         tabSet        = "Settings",
-        tabSetDesc    = "Language, glass themes, presets, VFX options & Auto Run.",
-        skinModal     = "Weapon Skins & VFX Vault (All Unlocked)",
-        skinNote      = "All Bat & Knife skins unlocked in both Hub & Saimai Skin UI + real 3D models & native Hit FX",
+        tabSetDesc    = "Language, glass themes, presets, Hit FX mode & Auto Run.",
+        skinModal     = "WEAPON SKIN VAULT",
+        skinNote      = "Unlocks all Saimai weapon skins with native RainbowUI.SkinHitFx",
         previewTxt    = "Preview",
         activeTxt     = "Active",
-        testFx        = "Test VFX Burst",
-        equip         = "Equip Skin + VFX",
-        equipped      = "Equipped (Active)",
+        equip         = "Equip Skin",
+        equipped      = "Equipped",
         foldTip       = "macOS Window Folded — click yellow dot to expand",
     },
     TH = {
         subBrand      = "NONGFINLAND ULTRA OS",
         searchPh      = "ค้นหาฟีเจอร์...",
         online        = "ออนไลน์",
-        bannerSub     = "/ macOS Ultra Glass • ระบบเอฟเฟกต์สกินครบทุกอัน",
+        bannerSub     = "/ macOS Ultra Glass • ระบบเสกสกิน Saimai Town",
         readyTitle    = "ระบบพร้อมใช้งานเต็มรูปแบบ",
-        readyDesc     = "โหลดแมพ Saimai Town แล้ว • เสกสกิน + ออร่า + รอยฟัน + ระเบิดตีครบ",
+        readyDesc     = "โหลดแมพ Saimai Town แล้ว • ระบบต่อสู้ & เสกสกินพร้อมใช้งาน",
         quickInfo     = "ข้อมูลด่วน",
         gameLbl       = "แมพ",
         weaponLbl     = "อาวุธที่ถือ",
@@ -299,26 +261,25 @@ local I18N = {
         pingLbl       = "ปิง",
         uptimeLbl     = "เวลาทำงาน",
         nonceLbl      = "ซิงค์หมัด",
-        skinsCardLbl  = "สกิน & VFX ที่ใช้",
-        quoteText     = "\"หน้าตาสวยระดับ Ultra\nทุกสกินมีออร่าครบ\"",
+        skinsCardLbl  = "สกินที่ใช้อยู่",
+        quoteText     = "\"หน้าตาสวยระดับ Ultra\nเสกสกินครบทุกอัน\"",
         quoteBy       = "/ น้องฟินแลนด์ OS",
         tabBat        = "ไม้พลู",
-        tabBatDesc    = "คริหัวแม่นๆ Spin-Boost ตัดชุบ ดูดหัว และสกินไม้พลูพร้อม VFX",
+        tabBatDesc    = "คริหัวแม่นๆ Spin-Boost ตัดชุบ ดูดหัว และเสกสกินไม้พลู",
         tabKnife      = "ปากฉลาม",
-        tabKnifeDesc  = "ล็อกเป้าปิดงาน ท่า Exec อีโมแดช แทงออโต้ และสกินพร้อม VFX",
+        tabKnifeDesc  = "ล็อกเป้าปิดงาน ท่า Exec อีโมแดช แทงออโต้ และเสกสกินปากฉลาม",
         tabFist       = "หมัด & เตะ",
         tabFistDesc   = "ล็อกต่อยเร็ว ทำลายการ์ดอัตโนมัติ และล็อกเป้าเตะหนัก (Q)",
         tabDef        = "ป้องกัน & ช่วยเล่น",
         tabDefDesc   = "หลบออโต้ พันยา ใส่เกราะ ชุบไว ESP มองผู้เล่น และวิ่งไวปลอดภัย",
         tabSet        = "ตั้งค่า & ระบบ",
-        tabSetDesc   = "สลับภาษา ไทย/EN ธีมกระจก macOS พรีเซ็ต ปรับ VFX และออโต้รัน",
-        skinModal     = "คลังเสกสกินอาวุธ & VFX (ปลดล็อกครบทุกสกิน)",
-        skinNote      = "ปลดล็อกสกินไม้พลูและมีดครบทั้งในฮับและหน้าสกินของเกม + โมเดล 3D แท้ + เอฟเฟกต์ตี/คิลแท้",
+        tabSetDesc   = "สลับภาษา ไทย/EN ธีมกระจก macOS พรีเซ็ต โหมด Hit FX และออโต้รัน",
+        skinModal     = "คลังเสกสกินอาวุธ",
+        skinNote      = "ปลดล็อกสกินอาวุธครบทุกอัน พร้อมระบบเอฟเฟกต์ตีแท้จากเกม",
         previewTxt    = "ดูตัวอย่าง",
         activeTxt     = "ใช้อยู่",
-        testFx        = "ทดสอบ VFX",
-        equip         = "ใส่สกิน + เปิด VFX",
-        equipped      = "ใส่อยู่ (VFX ทำงาน)",
+        equip         = "ใส่สกิน",
+        equipped      = "ใส่อยู่",
         foldTip       = "พับหน้าต่างแล้ว — กดปุ่มเหลืองอีกทีเพื่อกางออก",
     },
 }
@@ -340,11 +301,10 @@ local Rt = {
     Maximized      = false,
     ActiveTab      = "bat",
     ActiveSkinTab  = "bat",
-    SelectedSkin   = { bat = Cfg.SkinBat or "y2k", knife = Cfg.SkinKnife or "default" },
+    SelectedSkin   = { bat = Cfg.SkinBat or "default", knife = Cfg.SkinKnife or "default" },
     ThemeNow       = Themes[Cfg.Theme] or Themes.crimson,
     SearchQuery    = "",
     EspMap         = {},
-    SkinVisuals    = setmetatable({}, { __mode = "k" }),
     LocaleHooks    = {},
     ToggleSetters  = {},
     SliderSetters  = {},
@@ -557,182 +517,7 @@ function Act.HeadOf(model)
     return model:FindFirstChild("Head") or model:FindFirstChild("HeadVisual") or model:FindFirstChild("HumanoidRootPart")
 end
 
--- Play crisp localized sound + screen edge flash + particle burst + shockwave + lightning bolts for ANY skin (including Default!)
-function Act.ShowScreenFlash(texId)
-    if not Cfg.SkinScreenFx or not texId or texId == "" then return end
-    local screenGui = Rt.UI.SG
-    if not screenGui or not screenGui.Parent then return end
-    local old = screenGui:FindFirstChild("NF_ScreenFx")
-    if old then old:Destroy() end
-    local img = Instance.new("ImageLabel")
-    img.Name = "NF_ScreenFx"
-    img.Size = UDim2.fromScale(1, 1)
-    img.BackgroundTransparency = 1
-    img.Image = texId
-    img.ScaleType = Enum.ScaleType.Stretch
-    img.ImageTransparency = 1
-    img.ZIndex = 2
-    img.Parent = screenGui
-    Svc.TS:Create(img, TweenInfo.new(0.18), { ImageTransparency = 0.15 }):Play()
-    task.delay(1.25, function()
-        if img.Parent then
-            local tw = Svc.TS:Create(img, TweenInfo.new(0.55), { ImageTransparency = 1 })
-            tw:Play()
-            tw.Completed:Wait()
-            if img.Parent then img:Destroy() end
-        end
-    end)
-end
-
-function Act.SpawnBoltBurst(pos, color)
-    for _ = 1, 3 do
-        local dir = Vector3.new(math.random() * 2 - 1, math.random() * 1.1 + 0.1, math.random() * 2 - 1)
-        if dir.Magnitude < 0.05 then dir = Vector3.new(0, 1, 0) end
-        dir = dir.Unit
-        local prev = pos
-        for step = 1, 4 do
-            local nextP = pos + dir * (step * 0.72) + iff(step < 4, Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 0.55, Vector3.zero)
-            local seg = Instance.new("Part")
-            seg.Name = "NF_FxBolt"
-            seg.Anchored = true
-            seg.CanCollide = false
-            seg.CanQuery = false
-            seg.CanTouch = false
-            seg.CastShadow = false
-            seg.Material = Enum.Material.Neon
-            seg.Color = color
-            seg.Size = Vector3.new(0.06, 0.06, (nextP - prev).Magnitude)
-            seg.CFrame = CFrame.lookAt((prev + nextP) * 0.5, nextP)
-            seg.Parent = workspace
-            Svc.TS:Create(seg, TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Transparency = 1 }):Play()
-            Svc.Debris:AddItem(seg, 0.32)
-            prev = nextP
-        end
-    end
-end
-
-function Act.TriggerSkinFX(skinDef, worldPos, isMajor)
-    if not skinDef then return end
-    local ch = Svc.LP.Character
-    local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
-    local pos = worldPos or (hrp and hrp.Position + hrp.CFrame.LookVector * 3.2 + Vector3.new(0, 0.8, 0))
-    if not pos then return end
-
-    -- Try native game SkinHitFx / FivemSkinFx first when skin uses native FX IDs (firered / purple / fm_*)
-    local usedNative = false
-    if skinDef.hitFx ~= "nf_rainbow" then
-        usedNative = pcall(function()
-            local rui = Svc.RS:FindFirstChild("RainbowUI") or (Svc.RS:FindFirstChild("Shared") and Svc.RS.Shared:FindFirstChild("RainbowUI"))
-            local hitMod = rui and rui:FindFirstChild("SkinHitFx")
-            if hitMod and hitMod:IsA("ModuleScript") then
-                local fx = require(hitMod)
-                if type(fx) == "table" and type(fx.play) == "function" then
-                    fx.play(skinDef.hitFx, pos, false)
-                    return
-                end
-            end
-            error("fallback")
-        end)
-    end
-
-    -- Also ALWAYS spawn enhanced local multi-layer burst (ensures Default rainbow & every skin have dramatic, crisp VFX!)
-    local anchor = Instance.new("Part")
-    anchor.Name = "NF_SkinBurst"
-    anchor.Anchored = true
-    anchor.CanCollide = false
-    anchor.CanQuery = false
-    anchor.CanTouch = false
-    anchor.Transparency = 1
-    anchor.Size = Vector3.new(0.4, 0.4, 0.4)
-    anchor.CFrame = CFrame.new(pos)
-    anchor.Parent = workspace
-
-    local peCore = Instance.new("ParticleEmitter")
-    peCore.Enabled = false
-    peCore.Texture = skinDef.burstTex or FxTex.Sparkles
-    peCore.Color = ColorSequence.new(skinDef.accent, skinDef.trim)
-    peCore.LightEmission = 1
-    peCore.LightInfluence = 0
-    peCore.Size = NumberSequence.new({
-        NumberSequenceKeypoint.new(0, 0.25),
-        NumberSequenceKeypoint.new(0.25, iff(isMajor, 1.35, 0.95)),
-        NumberSequenceKeypoint.new(1, 0),
-    })
-    peCore.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.7, 0.25), NumberSequenceKeypoint.new(1, 1) })
-    peCore.Lifetime = NumberRange.new(0.45, 0.9)
-    peCore.Speed = NumberRange.new(5, 13)
-    peCore.SpreadAngle = Vector2.new(180, 180)
-    peCore.RotSpeed = NumberRange.new(-160, 160)
-    peCore.Drag = 2.5
-    peCore.Parent = anchor
-    peCore:Emit(iff(isMajor, 18, 10))
-
-    -- Secondary spark/shockwave ring for Default / all skins
-    if not usedNative or skinDef.id == "shadowchain" or skinDef.id == "firered" or skinDef.id == "purple" or skinDef.id == "default" then
-        local peSpark = Instance.new("ParticleEmitter")
-        peSpark.Enabled = false
-        peSpark.Texture = iff(skinDef.id == "default", FxTex.RgbSmoke, FxTex.Sparkles)
-        peSpark.Color = ColorSequence.new(skinDef.trim, skinDef.accent)
-        peSpark.LightEmission = 1
-        peSpark.Orientation = iff(skinDef.id == "default", Enum.ParticleOrientation.FacingCamera, Enum.ParticleOrientation.VelocityParallel)
-        peSpark.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 0) })
-        peSpark.Lifetime = NumberRange.new(0.35, 0.65)
-        peSpark.Speed = NumberRange.new(8, 18)
-        peSpark.SpreadAngle = Vector2.new(180, 180)
-        peSpark.Parent = anchor
-        peSpark:Emit(iff(isMajor, 16, 8))
-
-        Act.SpawnBoltBurst(pos, skinDef.arcCol or skinDef.accent)
-    end
-
-    -- Neon expanding ring shockwave
-    local ring = Instance.new("Part")
-    ring.Name = "NF_ShockRing"
-    ring.Anchored = true
-    ring.CanCollide = false
-    ring.CanQuery = false
-    ring.CanTouch = false
-    ring.CastShadow = false
-    ring.Shape = Enum.PartType.Cylinder
-    ring.Material = Enum.Material.Neon
-    ring.Color = skinDef.accent
-    ring.Transparency = 0.25
-    ring.Size = Vector3.new(0.08, 0.6, 0.6)
-    ring.CFrame = CFrame.new(pos) * CFrame.Angles(0, 0, math.rad(90))
-    ring.Parent = workspace
-    Svc.TS:Create(ring, TweenInfo.new(0.36, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-        Size = Vector3.new(0.06, iff(isMajor, 7.2, 4.8), iff(isMajor, 7.2, 4.8)),
-        Transparency = 1,
-    }):Play()
-    Svc.Debris:AddItem(ring, 0.4)
-
-    local pl = Instance.new("PointLight")
-    pl.Color = skinDef.accent
-    pl.Range = 14
-    pl.Brightness = iff(isMajor, 4.5, 2.8)
-    pl.Parent = anchor
-    Svc.TS:Create(pl, TweenInfo.new(0.45), { Brightness = 0 }):Play()
-    Svc.Debris:AddItem(anchor, 1.3)
-
-    -- Sound & optional screen edge flash on Test FX or major crit/hit
-    if isMajor then
-        if skinDef.screenFx and skinDef.screenFx ~= "" then
-            Act.ShowScreenFlash(skinDef.screenFx)
-        end
-        if not usedNative then
-            local sDef = FxSounds[skinDef.hitFx] or FxSounds.hit_default
-            local snd = Instance.new("Sound")
-            snd.SoundId = sDef.id
-            snd.Volume = sDef.vol
-            snd.PlaybackSpeed = sDef.speed
-            snd.Parent = Svc.SoundSvc
-            pcall(function() snd:Play() end)
-            Svc.Debris:AddItem(snd, 3)
-        end
-    end
-end
-
--- Build 3D model safely (ViewportFrame clones official SaimaiWeaponModels; Character uses safe Parts/SpecialMesh so ClientGuard never flags)
+-- Build 3D model safely for Skins Modal ViewportFrame preview
 function Act.Build3DModel(weapon, skinDef, forViewport)
     local model = Instance.new("Model")
     model.Name = "NF_3D_" .. weapon
@@ -822,129 +607,8 @@ function Act.Build3DModel(weapon, skinDef, forViewport)
 end
 
 -- ============================================================
--- 4B. REAL SAIMAI SKIN UNLOCK ENGINE (KUY INTEGRATED + EXTRA VFX)
+-- 4B. SAIMAI SKIN UNLOCK ENGINE ([KUY])
 -- ============================================================
-function Act.ClearExtraVfx(model)
-    if not model then return end
-    local rec = Rt.SkinVisuals[model]
-    if rec and rec.folder and rec.folder.Parent then
-        pcall(function() rec.folder:Destroy() end)
-    end
-    local leftover = model:FindFirstChild("NF_SkinVfx")
-    if leftover then pcall(function() leftover:Destroy() end) end
-    local oldOv = model:FindFirstChild("NF_ClientSkinOverlay")
-    if oldOv then pcall(function() oldOv:Destroy() end) end
-    Rt.SkinVisuals[model] = nil
-end
-
-function Act.AttachExtraVfx(weapon, model, grip, skinId)
-    if not model or not model.Parent then return end
-    Act.ClearExtraVfx(model)
-    if not Cfg.SkinFxOnHit then return end
-
-    local def = Act.GetSkinDef(weapon, skinId)
-    if not def then return end
-    local anchor = grip or model:FindFirstChild("Handle") or model:FindFirstChild("VisualMesh")
-    if not (anchor and anchor:IsA("BasePart")) then return end
-
-    local folder = Instance.new("Folder")
-    folder.Name = "NF_SkinVfx"
-    folder.Parent = model
-
-    local carry = Instance.new("Part")
-    carry.Name = "NF_VfxCarrier"
-    carry.Size = Vector3.new(0.2, iff(weapon == "bat", 2.2, 0.9), 0.2)
-    carry.Transparency = 1
-    carry.Anchored = false
-    carry.CanCollide = false
-    carry.CanQuery = false
-    carry.CanTouch = false
-    carry.CastShadow = false
-    carry.Massless = true
-    carry.CFrame = anchor.CFrame
-    local w = Instance.new("WeldConstraint")
-    w.Part0 = anchor
-    w.Part1 = carry
-    w.Parent = carry
-    carry.Parent = folder
-
-    local pe1 = Instance.new("ParticleEmitter")
-    pe1.Name = "NF_AuraSprite"
-    pe1.Texture = def.auraTex or FxTex.Sparkles
-    pe1.Color = ColorSequence.new(def.accent, def.trim)
-    if def.auraGrid then
-        pe1.FlipbookLayout = def.auraGrid
-        pe1.FlipbookMode = Enum.ParticleFlipbookMode.Random
-    end
-    pe1.LightEmission = 1
-    pe1.LightInfluence = 0
-    pe1.Brightness = 2
-    pe1.Rate = 6
-    pe1.Size = NumberSequence.new({
-        NumberSequenceKeypoint.new(0, 0.1),
-        NumberSequenceKeypoint.new(0.25, 0.36),
-        NumberSequenceKeypoint.new(1, 0),
-    })
-    pe1.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(1, 1) })
-    pe1.Lifetime = NumberRange.new(0.7, 1.1)
-    pe1.Speed = NumberRange.new(0.4, 1.4)
-    pe1.SpreadAngle = Vector2.new(180, 180)
-    pe1.Acceleration = Vector3.new(0, 1.4, 0)
-    pe1.RotSpeed = NumberRange.new(-90, 90)
-    pe1.Parent = carry
-
-    local pe2 = Instance.new("ParticleEmitter")
-    pe2.Name = "NF_AuraSparks"
-    pe2.Texture = FxTex.Sparkles
-    pe2.Color = ColorSequence.new(def.trim, Color3.new(1, 1, 1))
-    pe2.LightEmission = 1
-    pe2.Rate = 8
-    pe2.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.18), NumberSequenceKeypoint.new(1, 0) })
-    pe2.Lifetime = NumberRange.new(0.4, 0.75)
-    pe2.Speed = NumberRange.new(1.0, 2.6)
-    pe2.SpreadAngle = Vector2.new(180, 180)
-    pe2.Parent = carry
-
-    local pl = Instance.new("PointLight")
-    pl.Color = def.accent
-    pl.Range = 9
-    pl.Brightness = 1.9
-    pl.Parent = carry
-
-    if Cfg.SkinVfxTrail then
-        local halfLen = iff(weapon == "bat", 1.15, 0.48)
-        local a0 = Instance.new("Attachment"); a0.Name = "NF_T0"; a0.Position = Vector3.new(0, -halfLen * 0.45, 0); a0.Parent = carry
-        local a1 = Instance.new("Attachment"); a1.Name = "NF_T1"; a1.Position = Vector3.new(0, halfLen, 0); a1.Parent = carry
-        local trObj = Instance.new("Trail")
-        trObj.Name = "NF_SlashTrail"
-        trObj.Attachment0 = a0
-        trObj.Attachment1 = a1
-        trObj.Lifetime = 0.28
-        trObj.MinLength = 0.08
-        trObj.LightEmission = 1
-        trObj.Color = ColorSequence.new({
-            ColorSequenceKeypoint.new(0, def.accent),
-            ColorSequenceKeypoint.new(0.5, def.trim),
-            ColorSequenceKeypoint.new(1, Color3.new(1, 1, 1)),
-        })
-        trObj.Transparency = NumberSequence.new({
-            NumberSequenceKeypoint.new(0, 0.15),
-            NumberSequenceKeypoint.new(1, 1),
-        })
-        trObj.WidthScale = NumberSequence.new({
-            NumberSequenceKeypoint.new(0, 1),
-            NumberSequenceKeypoint.new(1, 0.15),
-        })
-        trObj.Parent = carry
-    end
-
-    Rt.SkinVisuals[model] = { folder = folder, host = carry, def = def, weapon = weapon }
-end
-
-function Act.ClearClientSkin(tool)
-    Act.ClearExtraVfx(tool)
-end
-
 do
     local P   = Svc.LP
     local RS  = Svc.RS
@@ -959,6 +623,27 @@ do
 
     local S = nil
 
+    local function syncHubLabels(slot, id)
+        if slot == "bat" then
+            Cfg.SkinBat = id
+            Rt.SelectedSkin.bat = id
+            if Rt.StatLabels.SkinBat then
+                local d = Act.GetSkinDef("bat", id)
+                Rt.StatLabels.SkinBat.Text = d and d.name or id
+            end
+        elseif slot == "knife" then
+            Cfg.SkinKnife = id
+            Rt.SelectedSkin.knife = id
+            if Rt.StatLabels.SkinKnife then
+                local d = Act.GetSkinDef("knife", id)
+                Rt.StatLabels.SkinKnife.Text = d and d.name or id
+            end
+        end
+        if type(Act.RefreshSkinsModal) == "function" then
+            pcall(Act.RefreshSkinsModal)
+        end
+    end
+
     local function initSkinUnlockEngine()
         local CAT
         if not pcall(function()
@@ -968,8 +653,7 @@ do
             local skinData = skinPage and (skinPage:FindFirstChild("SkinData") or skinPage:WaitForChild("SkinData", 8))
             CAT = require(skinData)
         end) or type(CAT) ~= "table" or type(CAT.Weapons) ~= "table" then
-            warn("[NongFinland][skin] catalog missing")
-            return
+            return warn("[skin] catalog missing")
         end
 
         local okFx, FXS = pcall(function()
@@ -985,7 +669,7 @@ do
         local GEN = (tonumber(stamp:GetAttribute("Gen")) or 0) + 1
         stamp:SetAttribute("Gen", GEN)
 
-        S = { pick = {}, built = {}, hooks = {}, gen = GEN, hitFxMode = (Cfg.SkinHitFxMode == "hit") and "hit" or "kill" }
+        S = { pick = {}, built = {}, hooks = {}, gen = GEN }
 
         local function alive()
             return Rt.Running and stamp.Parent ~= nil and tonumber(stamp:GetAttribute("Gen")) == S.gen
@@ -1025,7 +709,7 @@ do
             return m and m[id]
         end
 
-        -- Sync ALL live skins from SaimaiUI.Pages.Skin.SkinData into Hub SkinCatalog (including any newly added skins!)
+        -- Sync all skins from SaimaiUI.Pages.Skin.SkinData into Hub SkinCatalog
         for _, w in ipairs(CAT.Weapons) do
             local slot = w.id
             SkinCatalog[slot] = SkinCatalog[slot] or {}
@@ -1048,21 +732,16 @@ do
                         id       = sk.id,
                         name     = (type(sk.name) == "string" and sk.name ~= "") and sk.name or tostring(sk.id),
                         rarity   = rar,
-                        tag      = hitFxName and "Native HitFX" or "3D Unlock",
+                        tag      = hitFxName and "Native HitFX" or "Skin",
                         tmpl     = (type(sk.templateName) == "string") and sk.templateName or "",
-                        hitFx    = hitFxName or "nf_rainbow",
+                        hitFx    = hitFxName or "",
                         accent   = acc,
                         body     = acc:Lerp(Color3.fromRGB(28, 30, 44), 0.45),
                         trim     = acc:Lerp(Color3.new(1, 1, 1), 0.4),
                         meshId   = "",
                         colorMap = "",
-                        auraTex  = FxTex.Sparkles,
-                        auraGrid = nil,
-                        burstTex = FxTex.Sparkles,
-                        arcCol   = acc,
-                        screenFx = "",
-                        descEN   = "Unlocked official Saimai Town skin with real 3D template model & native FX.",
-                        descTH   = "สกินแท้จากเกม Saimai Town ปลดล็อกโมเดล 3D และเอฟเฟกต์ตีครบชุด",
+                        descEN   = "Official Saimai Town skin with native Hit FX.",
+                        descTH   = "สกินแท้จากเกม Saimai Town พร้อมเอฟเฟกต์ตีแท้",
                     }
                     table.insert(SkinCatalog[slot], newEntry)
                     byCat[sk.id] = newEntry
@@ -1079,13 +758,10 @@ do
                 if d:GetAttribute(TAG)
                     or d.Name == TAG
                     or d.Name == "FivemAura"
-                    or d.Name == "ClientSkinVisual"
-                    or d.Name == "NF_SkinVfx"
-                    or d.Name == "NF_ClientSkinOverlay" then
+                    or d.Name == "ClientSkinVisual" then
                     d:Destroy()
                 end
             end
-            Rt.SkinVisuals[model] = nil
             local vm = model:FindFirstChild("VisualMesh")
             if vm then
                 vm.Transparency = 0
@@ -1095,7 +771,9 @@ do
 
         local function parkArcs()
             local f = workspace:FindFirstChild(ARC)
-            if not f then return end
+            if not f then
+                return
+            end
             for _, c in ipairs(f:GetChildren()) do
                 if c:IsA("BasePart") then
                     c.Transparency = 1
@@ -1125,13 +803,21 @@ do
             return c
         end
 
-        local function build(slot)
-            if not alive() then return end
+        local build
+
+        build = function(slot)
+            if not alive() then
+                return
+            end
             local ch = P.Character
             local model = ch and ch:FindFirstChild(SLOTS[slot])
-            if not model then return end
+            if not model then
+                return
+            end
             local vm, grip = partOf(model)
-            if not (vm and grip) then return end
+            if not (vm and grip) then
+                return
+            end
 
             wipe(slot, model)
             parkArcs()
@@ -1144,7 +830,6 @@ do
             if not skin then
                 model:SetAttribute("WeaponSkin", "default")
                 S.built[slot] = "default"
-                Act.AttachExtraVfx(slot, model, grip, "default")
                 return
             end
 
@@ -1158,8 +843,7 @@ do
                 model:SetAttribute("WeaponSkin", "default")
                 model:SetAttribute("SkinHitFx", nil)
                 S.built[slot] = "default"
-                Act.AttachExtraVfx(slot, model, grip, "default")
-                return warn("[NongFinland][skin] no template " .. tostring(slot) .. "/" .. tostring(id))
+                return warn("[skin] no template " .. tostring(slot) .. "/" .. tostring(id))
             end
 
             local src = {}
@@ -1176,7 +860,6 @@ do
                 model:SetAttribute("WeaponSkin", "default")
                 model:SetAttribute("SkinHitFx", nil)
                 S.built[slot] = "default"
-                Act.AttachExtraVfx(slot, model, grip, "default")
                 return
             end
 
@@ -1221,28 +904,6 @@ do
             end
 
             S.built[slot] = id
-            Act.AttachExtraVfx(slot, model, grip, id)
-        end
-
-        local function syncHubLabels(slot, id)
-            if slot == "bat" then
-                Cfg.SkinBat = id
-                Rt.SelectedSkin.bat = id
-                if Rt.StatLabels.SkinBat then
-                    local d = Act.GetSkinDef("bat", id)
-                    Rt.StatLabels.SkinBat.Text = d and d.name or id
-                end
-            elseif slot == "knife" then
-                Cfg.SkinKnife = id
-                Rt.SelectedSkin.knife = id
-                if Rt.StatLabels.SkinKnife then
-                    local d = Act.GetSkinDef("knife", id)
-                    Rt.StatLabels.SkinKnife.Text = d and d.name or id
-                end
-            end
-            if type(Act.RefreshSkinsModal) == "function" then
-                pcall(Act.RefreshSkinsModal)
-            end
         end
 
         CAT.isSkinOwned = function(_, _, id)
@@ -1258,7 +919,7 @@ do
             end
             S.pick[slot] = id
             local k = SKIN_ATTR[slot]
-            if k and P:GetAttribute(k) ~= id then
+            if P:GetAttribute(k) ~= id then
                 P:SetAttribute(k, id)
             end
             syncHubLabels(slot, id)
@@ -1285,12 +946,20 @@ do
             end
 
             local vm = model:FindFirstChild("VisualMesh")
-            if vm and want ~= "default" then
-                if vm.Transparency ~= 1 then vm.Transparency = 1 end
-                for _, c in ipairs(vm:GetChildren()) do
-                    if c:GetAttribute(TAG) then
-                        if c.Transparency ~= 0 then c.Transparency = 0 end
-                        if c.LocalTransparencyModifier ~= 0 then c.LocalTransparencyModifier = 0 end
+            if vm then
+                if want ~= "default" then
+                    if vm.Transparency ~= 1 then
+                        vm.Transparency = 1
+                    end
+                    for _, c in ipairs(vm:GetChildren()) do
+                        if c:GetAttribute(TAG) then
+                            if c.Transparency ~= 0 then
+                                c.Transparency = 0
+                            end
+                            if c.LocalTransparencyModifier ~= 0 then
+                                c.LocalTransparencyModifier = 0
+                            end
+                        end
                     end
                 end
             end
@@ -1298,15 +967,21 @@ do
             local fb = model:FindFirstChild("ClientVisualMesh")
             if fb then
                 local t = want ~= "default" and 1 or 0
-                if fb.Transparency ~= t then fb.Transparency = t end
-                if fb.LocalTransparencyModifier ~= t then fb.LocalTransparencyModifier = t end
+                if fb.Transparency ~= t then
+                    fb.Transparency = t
+                end
+                if fb.LocalTransparencyModifier ~= t then
+                    fb.LocalTransparencyModifier = t
+                end
             end
         end
 
         local seen = setmetatable({}, { __mode = "k" })
 
         local function watch(slot, model)
-            if seen[model] then return end
+            if seen[model] then
+                return
+            end
             seen[model] = true
             local function bump()
                 if not alive() then return end
@@ -1318,9 +993,13 @@ do
         end
 
         local function onChar(ch)
-            if not ch then return end
+            if not ch then
+                return
+            end
             hook(ch.ChildAdded:Connect(function(c)
-                if not alive() then return end
+                if not alive() then
+                    return
+                end
                 for slot, name in pairs(SLOTS) do
                     if c.Name == name then
                         task.delay(0.1, build, slot)
@@ -1332,7 +1011,9 @@ do
         onChar(P.Character)
         hook(P.CharacterAdded:Connect(function(ch)
             task.wait(0.3)
-            if not alive() then return end
+            if not alive() then
+                return
+            end
             onChar(ch)
             for slot in pairs(SLOTS) do
                 build(slot)
@@ -1347,11 +1028,15 @@ do
                 return
             end
             acc = acc + dt
-            if acc < TICK then return end
+            if acc < TICK then
+                return
+            end
             acc = 0
 
             local ch = P.Character
-            if not ch then return end
+            if not ch then
+                return
+            end
 
             for slot, name in pairs(SLOTS) do
                 local model = ch:FindFirstChild(name)
@@ -1368,8 +1053,12 @@ do
                             if c:GetAttribute(TAG) then
                                 have = true
                                 if on then
-                                    if c.Transparency ~= 0 then c.Transparency = 0 end
-                                    if c.LocalTransparencyModifier ~= 0 then c.LocalTransparencyModifier = 0 end
+                                    if c.Transparency ~= 0 then
+                                        c.Transparency = 0
+                                    end
+                                    if c.LocalTransparencyModifier ~= 0 then
+                                        c.LocalTransparencyModifier = 0
+                                    end
                                 end
                             end
                         end
@@ -1379,8 +1068,6 @@ do
                         if have or S.built[slot] ~= "default" then
                             wipe(slot, model)
                             parkArcs()
-                            local _, grip = partOf(model)
-                            Act.AttachExtraVfx(slot, model, grip, "default")
                         end
                     elseif not have or S.built[slot] ~= want then
                         build(slot)
@@ -1389,6 +1076,7 @@ do
                     end
 
                     local fx = on and fxOf(slot, want) or nil
+
                     if model:GetAttribute("WeaponSkin") ~= want then
                         model:SetAttribute("WeaponSkin", want)
                     end
@@ -1399,8 +1087,12 @@ do
                     local fb = model:FindFirstChild("ClientVisualMesh")
                     if fb then
                         local t = on and 1 or 0
-                        if fb.Transparency ~= t then fb.Transparency = t end
-                        if fb.LocalTransparencyModifier ~= t then fb.LocalTransparencyModifier = t end
+                        if fb.Transparency ~= t then
+                            fb.Transparency = t
+                        end
+                        if fb.LocalTransparencyModifier ~= t then
+                            fb.LocalTransparencyModifier = t
+                        end
                     end
                 end
             end
@@ -1408,22 +1100,15 @@ do
         hook(beat)
 
         function S.cleanup()
-            pcall(function()
-                if stamp and stamp.Parent and tonumber(stamp:GetAttribute("Gen")) == S.gen then
-                    stamp:SetAttribute("Gen", S.gen + 1)
-                end
-            end)
+            if stamp and stamp.Parent then
+                pcall(function() stamp:SetAttribute("Gen", S.gen + 1) end)
+            end
             for _, c in ipairs(S.hooks) do
-                pcall(function() c:Disconnect() end)
+                pcall(function()
+                    c:Disconnect()
+                end)
             end
             S.hooks = {}
-            local ch = P.Character
-            if ch then
-                for _, name in pairs(SLOTS) do
-                    local m = ch:FindFirstChild(name)
-                    if m then Act.ClearExtraVfx(m) end
-                end
-            end
         end
 
         local okHit, FX = pcall(function()
@@ -1462,36 +1147,54 @@ do
         local lsfx, lat, lx, ly, lz = nil, 0, 0, 0, 0
 
         local function swing(payload)
-            if not okHit or not alive() or type(payload) ~= "table" then return end
+            if not okHit or not alive() or type(payload) ~= "table" then
+                return
+            end
             local slot = SWING[payload.sfx]
-            if not slot then return end
-            if type(payload.fx) == "string" and payload.fx ~= "" then return end
+            if not slot then
+                return
+            end
+            if type(payload.fx) == "string" and payload.fx ~= "" then
+                return
+            end
 
             local ch = P.Character
             local model = ch and ch:FindFirstChild(SLOTS[slot])
             local grip = model and model:FindFirstChild("Handle")
-            if not grip then return end
+            if not grip then
+                return
+            end
 
             local part = payload.part
-            if typeof(part) == "Instance" and part:IsDescendantOf(ch) then return end
+            if typeof(part) == "Instance" and part:IsDescendantOf(ch) then
+                return
+            end
 
             local pos = payload.pos
             if typeof(pos) ~= "Vector3" then
                 pos = (typeof(part) == "Instance" and part:IsA("BasePart")) and part.Position or nil
             end
-            if not pos or (grip.Position - pos).Magnitude > REACH then return end
+            if not pos or (grip.Position - pos).Magnitude > REACH then
+                return
+            end
 
             local now = os.clock()
             local qx = math.floor(pos.X * 10 + 0.5)
             local qy = math.floor(pos.Y * 10 + 0.5)
             local qz = math.floor(pos.Z * 10 + 0.5)
 
-            if lsfx == payload.sfx and now - lat < 0.12 then return end
-            if lsfx == payload.sfx and lx == qx and ly == qy and lz == qz and now - lat < 0.25 then return end
+            if lsfx == payload.sfx and now - lat < 0.12 then
+                return
+            end
+            if lsfx == payload.sfx and lx == qx and ly == qy and lz == qz and now - lat < 0.25 then
+                return
+            end
             lsfx, lat, lx, ly, lz = payload.sfx, now, qx, qy, qz
 
             local fx = fxOf(slot, S.pick[slot] or "default")
-            if not fx then return end
+            if not fx then
+                return
+            end
 
             if S.hitFxMode ~= "kill" then
                 FX.play(fx, pos, false)
@@ -1514,6 +1217,7 @@ do
             end)
         end
 
+        S.hitFxMode = (Cfg.SkinHitFxMode == "hit") and "hit" or "kill"
         S.setHitFxMode = function(mode)
             if mode == "hit" or mode == "kill" then
                 S.hitFxMode = mode
@@ -1559,13 +1263,18 @@ do
         local function snapshot(slot)
             local ch = P.Character
             local model = ch and ch:FindFirstChild(SLOTS[slot])
-            if not model then return string.format("%-6s -", slot) end
+            if not model then
+                return string.format("%-6s -", slot)
+            end
             local vm = model:FindFirstChild("VisualMesh")
             local clones, aura = 0, 0
             if vm then
                 for _, c in ipairs(vm:GetChildren()) do
-                    if c:GetAttribute(TAG) then clones = clones + 1
-                    elseif c.Name == "FivemAura" then aura = aura + 1 end
+                    if c:GetAttribute(TAG) then
+                        clones = clones + 1
+                    elseif c.Name == "FivemAura" then
+                        aura = aura + 1
+                    end
                 end
             end
             return string.format("%-6s pick=%-9s attr=%-9s skin=%-9s fx=%-10s clones=%d aura=%d mesh=%.0f",
@@ -1586,7 +1295,9 @@ do
             if f then
                 local live = 0
                 for _, c in ipairs(f:GetChildren()) do
-                    if c:IsA("BasePart") and c.Transparency < 1 then live = live + 1 end
+                    if c:IsA("BasePart") and c.Transparency < 1 then
+                        live = live + 1
+                    end
                 end
                 rows[#rows + 1] = "arcs   live=" .. live .. "/" .. #f:GetChildren()
             end
@@ -1595,45 +1306,46 @@ do
 
         S.build = build
         S.track = swing
-        S.fxOf  = fxOf
         _G.SAIMAI_SKIN_UNLOCK = S
         Hub.SkinUnlock = S
 
-        -- Pick initial skin per slot (prefer saved Hub config if present, else player's live attribute, else default)
         for slot, k in pairs(SKIN_ATTR) do
             local cfgPick = iff(slot == "bat", Cfg.SkinBat, Cfg.SkinKnife)
-            local curAttr = P:GetAttribute(k)
-            local want = "default"
-            if LoadedFromConfig and type(cfgPick) == "string" and BY[slot] and BY[slot][cfgPick] then
-                want = cfgPick
-            elseif type(curAttr) == "string" and curAttr ~= "" and BY[slot] and BY[slot][curAttr] then
-                want = curAttr
-            elseif type(cfgPick) == "string" and BY[slot] and BY[slot][cfgPick] then
-                want = cfgPick
+            local cur = P:GetAttribute(k)
+            local id = "default"
+            if LoadedFromConfig and type(cfgPick) == "string" and cfgPick ~= "" and BY[slot] and BY[slot][cfgPick] then
+                id = cfgPick
+            elseif type(cur) == "string" and cur ~= "" and BY[slot] and BY[slot][cur] then
+                id = cur
             end
-            S.pick[slot] = want
-            if P:GetAttribute(k) ~= want then
-                P:SetAttribute(k, want)
+            S.pick[slot] = id
+            if P:GetAttribute(k) ~= id then
+                P:SetAttribute(k, id)
             end
-            syncHubLabels(slot, want)
+            syncHubLabels(slot, id)
         end
 
         for slot in pairs(SLOTS) do
             build(slot)
         end
 
-        local summary = {}
+        task.wait(0.3)
+
+        local line = {}
         for slot in pairs(SKIN_ATTR) do
             local w
             for _, x in ipairs(CAT.Weapons) do
-                if x.id == slot then w = x break end
+                if x.id == slot then
+                    w = x
+                    break
+                end
             end
-            summary[#summary + 1] = string.format("%s=%s (%d/%d)",
-                slot, tostring(S.pick[slot]),
-                w and type(CAT.getVisibleSkins) == "function" and #CAT.getVisibleSkins(P, w) or 0,
+            line[#line + 1] = string.format("  %s %s  %d/%d",
+                slot, S.pick[slot],
+                w and CAT.getVisibleSkins and #CAT.getVisibleSkins(P, w) or 0,
                 w and #w.skins or 0)
         end
-        print("[NongFinland][SkinUnlock] Active: " .. table.concat(summary, " | "))
+        print(table.concat(line, "\n"))
     end
 
     function Act.EquipSkin(slot, id)
@@ -1655,18 +1367,10 @@ do
 
     function Act.SyncEquippedSkins()
         if S and type(S.build) == "function" then
-            for slot, name in pairs(SLOTS) do
+            for slot in pairs(SLOTS) do
                 local want = iff(slot == "bat", Cfg.SkinBat, Cfg.SkinKnife)
-                if S.pick[slot] ~= want and type(S.equip) == "function" then
-                    S.equip(nil, slot, want)
-                else
-                    local ch = P.Character
-                    local model = ch and ch:FindFirstChild(name)
-                    if model then
-                        local _, grip = model:FindFirstChild("VisualMesh"), model:FindFirstChild("Handle")
-                        Act.AttachExtraVfx(slot, model, grip, S.pick[slot] or "default")
-                    end
-                end
+                S.pick[slot] = want
+                S.build(slot)
             end
         end
     end
@@ -1679,43 +1383,6 @@ do
 
     task.spawn(initSkinUnlockEngine)
 end
-
--- Ambient Electric / Energy Weapon Arcs Loop (gives every equipped skin crackling neon arcs like other players' Firered/ShadowChain!)
-task.spawn(function()
-    while Rt.Running do
-        task.wait(0.32 + math.random() * 0.28)
-        if Cfg.SkinFxOnHit and Cfg.SkinVfxArcs and Svc.LP.Character then
-            for tool, rec in pairs(Rt.SkinVisuals) do
-                if tool.Parent == Svc.LP.Character and rec.host and rec.host.Parent then
-                    local cf = rec.host.CFrame
-                    local span = iff(rec.weapon == "bat", 1.15, 0.45)
-                    local pStart = (cf * CFrame.new(0, -span * 0.5, 0)).Position
-                    local col = rec.def.arcCol or rec.def.accent
-                    local prev = pStart
-                    for i = 1, 4 do
-                        local yOff = -span * 0.5 + (span * 1.45) * (i / 4)
-                        local jitter = iff(i < 4, Vector3.new(math.random() - 0.5, 0, math.random() - 0.5) * 0.24, Vector3.zero)
-                        local nxt = (cf * CFrame.new(0, yOff, 0)).Position + jitter
-                        local arc = Instance.new("Part")
-                        arc.Name = "NF_WeapArc"
-                        arc.Anchored = true
-                        arc.CanCollide = false
-                        arc.CanQuery = false
-                        arc.CanTouch = false
-                        arc.CastShadow = false
-                        arc.Material = Enum.Material.Neon
-                        arc.Color = col
-                        arc.Size = Vector3.new(0.032, 0.032, (nxt - prev).Magnitude)
-                        arc.CFrame = CFrame.lookAt((prev + nxt) * 0.5, nxt)
-                        arc.Parent = workspace
-                        Svc.Debris:AddItem(arc, 0.14)
-                        prev = nxt
-                    end
-                end
-            end
-        end
-    end
-end)
 
 function Act.FireAttack(targetModel, spinDir, boostSpin, rmbHeld)
     if not CombatRemote then CombatRemote = Svc.RS:FindFirstChild("CombatRemote", true) end
@@ -3383,22 +3050,9 @@ local function buildSkinsModal()
     pNote.Parent = rightPanel
     UI.RegLocale(function() pNote.Text = tr("skinNote") end)
 
-    local btnTestFx = Instance.new("TextButton")
-    btnTestFx.Size = UDim2.new(0.42, -5, 0, 40)
-    btnTestFx.Position = UDim2.new(0, 0, 1, -40)
-    btnTestFx.BackgroundColor3 = Pal.BgCard
-    btnTestFx.FontFace = safeFont(Enum.FontWeight.Bold)
-    btnTestFx.TextSize = 12
-    btnTestFx.TextColor3 = Pal.Text
-    btnTestFx.AutoButtonColor = false
-    btnTestFx.ZIndex = 49
-    btnTestFx.Parent = rightPanel
-    UI.Corner(btnTestFx, 9)
-    UI.Stroke(btnTestFx, Pal.Border, 1)
-
     local btnEquip = Instance.new("TextButton")
-    btnEquip.Size = UDim2.new(0.58, -5, 0, 40)
-    btnEquip.Position = UDim2.new(0.42, 5, 1, -40)
+    btnEquip.Size = UDim2.new(1, 0, 0, 40)
+    btnEquip.Position = UDim2.new(0, 0, 1, -40)
     btnEquip.FontFace = safeFont(Enum.FontWeight.Bold)
     btnEquip.TextSize = 12
     btnEquip.TextColor3 = Color3.new(1, 1, 1)
@@ -3431,7 +3085,6 @@ local function buildSkinsModal()
         pTitle.Text = skinDef.name .. " (" .. skinDef.rarity .. ")"
         pTitle.TextColor3 = skinDef.accent
         pDesc.Text = iff(Cfg.Lang == "TH", skinDef.descTH, skinDef.descEN)
-        btnTestFx.Text = tr("testFx")
 
         local activeId = iff(weapon == "bat", Cfg.SkinBat, Cfg.SkinKnife)
         local isEq = (activeId == skinDef.id)
@@ -3526,13 +3179,6 @@ local function buildSkinsModal()
         showPreview(w, selDef)
     end
 
-    btnTestFx.MouseButton1Click:Connect(function()
-        local w = Rt.ActiveSkinTab
-        local selDef = Act.GetSkinDef(w, Rt.SelectedSkin[w])
-        Act.TriggerSkinFX(selDef, nil, true)
-        Act.Notify("VFX Test: " .. selDef.name)
-    end)
-
     btnEquip.MouseButton1Click:Connect(function()
         local w = Rt.ActiveSkinTab
         local selId = Rt.SelectedSkin[w]
@@ -3550,8 +3196,7 @@ local function buildSkinsModal()
         end
         rebuildSkinList()
         local eqDef = Act.GetSkinDef(w, iff(w == "bat", Cfg.SkinBat, Cfg.SkinKnife))
-        Act.TriggerSkinFX(eqDef, nil, true)
-        Act.Notify("Equipped " .. eqDef.name .. " (3D Skin + FX)!")
+        Act.Notify("Equipped " .. eqDef.name)
     end)
 
     Act.RefreshSkinsModal = function()
@@ -3602,11 +3247,11 @@ buildSkinsModal()
 -- ============================================================
 -- 8. TAB CONTENT BUILDERS (NO BAT PREVIEW!)
 -- ============================================================
-local pBat   = createTab("bat",     "⚔",  "tabBat",   "tabBatDesc",   1)
-local pKnife = createTab("knife",   "◈",  "tabKnife", "tabKnifeDesc", 2)
-local pFist  = createTab("fist",    "🛡", "tabFist",  "tabFistDesc",  3)
-local pDef   = createTab("defense", "🔧", "tabDef",   "tabDefDesc",   4)
-local pSet   = createTab("settings","⚙",  "tabSet",   "tabSetDesc",   5)
+local pBat   = createTab("bat",     "bat",      "tabBat",   "tabBatDesc",   1)
+local pKnife = createTab("knife",   "knife",    "tabKnife", "tabKnifeDesc", 2)
+local pFist  = createTab("fist",    "fist",     "tabFist",  "tabFistDesc",  3)
+local pDef   = createTab("defense", "defense",  "tabDef",   "tabDefDesc",   4)
+local pSet   = createTab("settings","settings", "tabSet",   "tabSetDesc",   5)
 
 do -- BAT PAGE (Bat Preview REMOVED per request!)
     UI.AddSection(pBat, "Bat", "ไม้พลู (Bat Combat)", 3)
@@ -3617,7 +3262,7 @@ do -- BAT PAGE (Bat Preview REMOVED per request!)
     UI.AddToggle(pBat, "BatCloseRevive", "Close Revive",     "ตัดชุบ/ตัดยา (Close Revive)",     "Force BatShortM90 (-90° left) on next swing when enemy heals/revives", "บังคับฟาดซ้าย M90 เพื่อตีทะลุตอนศัตรูชุบหรือพันยา", 8)
     UI.AddToggle(pBat, "BatHeadMagnet",  "Bat Head Magnet",  "ดูดระยะหัว (Bat Head Magnet)",    "Head Bat", "ประคองระยะให้ปลายไม้เข้าหัวเป้าหมายพอดี", 9)
     UI.AddToggle(pBat, "BatHeadCamLock", "Head Camera Lock", "ล็อกกล้องที่หัว (Head Camera)",   "Lock camera onto nearest enemy head with bat", "ล็อกมุมกล้องไปที่หัวศัตรูใกล้สุดตอนถือไม้", 10)
-    UI.AddLinkRow(pBat, "Bat Skins & VFX", "เสกสกินไม้พลู + เอฟเฟกต์ครบทุกสกิน", "Preview & equip poolcue skins with aura, trail & hit FX", "ดูตัวอย่าง 3D ใส่สกิน และเปิดออร่า/รอยฟัน/ระเบิดตีทุกสกิน", 11, function()
+    UI.AddLinkRow(pBat, "Bat Skins", "เสกสกินไม้พลู", "Preview & equip unlocked poolcue skins", "ดูตัวอย่าง 3D และเลือกเสกสกินไม้พลู", 11, function()
         Act.OpenSkinsModal("bat")
     end)
     UI.AddToggle(pBat, "BatFastRecovery","Fast Recovery",    "ฟื้นตัวไว (Fast Recovery)",      "Move or dodge faster right after swinging bat", "ขยับหรือแดชต่อได้ไวขึ้นทันทีหลังฟาด", 12)
@@ -3631,7 +3276,7 @@ do -- KNIFE PAGE
     UI.AddToggle(pKnife, "KnifeEasyEmo",   "Easy Emo",    "อีโมแดชกดง่าย",      "Perform magnetic spin-stab dash on click with knife", "แทงหมุนแดชเข้าตัวอัตโนมัติเมื่อคลิกถือมีด", 6)
     UI.AddToggle(pKnife, "AutoKnife",      "Auto Knife",  "แทงออโต้ (Auto Knife)", "Automatically stab enemies in range without clicking", "แทงศัตรูในระยะให้อัตโนมัติแบบไม่ต้องกดคลิก", 7)
     UI.AddSlider(pKnife, "KnifeRange",     "Knife Range", "ระยะล็อกปากฉลาม",      5, 30, 1, " st", 8)
-    UI.AddLinkRow(pKnife, "Knife Skins & VFX", "เสกสกินปากฉลาม + เอฟเฟกต์ครบทุกสกิน", "Preview & equip bottle skins with aura, trail & hit FX", "ดูตัวอย่าง 3D ใส่สกิน และเปิดออร่า/รอยฟัน/ระเบิดแทง", 9, function()
+    UI.AddLinkRow(pKnife, "Knife Skins", "เสกสกินปากฉลาม", "Preview & equip unlocked bottle skins", "ดูตัวอย่าง 3D และเลือกเสกสกินปากฉลาม", 9, function()
         Act.OpenSkinsModal("knife")
     end)
 end
@@ -3788,8 +3433,8 @@ do -- DEFENSE & UTILITY PAGE
     table.insert(Rt.Conns, Svc.Players.PlayerRemoving:Connect(function() task.delay(0.1, refreshIgnoreUI) end))
 end
 
-do -- SETTINGS PAGE (including granular Skin VFX toggles & Ultra themes!)
-    UI.AddSection(pSet, "Interface, Theme & Skin VFX Controls", "หน้าตา, ธีมกระจก macOS และเอฟเฟกต์สกิน", 3)
+do -- SETTINGS PAGE
+    UI.AddSection(pSet, "Interface, Theme & Skin Controls", "หน้าตา, ธีมกระจก macOS และตั้งค่าสกิน", 3)
 
     local function applyPreset(name)
         Cfg.Preset = name
@@ -3833,14 +3478,10 @@ do -- SETTINGS PAGE (including granular Skin VFX toggles & Ultra themes!)
         local applied = Act.SetHitFxMode and Act.SetHitFxMode(nextMode) or nextMode
         Act.Notify("Skin Hit FX Mode: " .. string.upper(tostring(applied)))
     end)
-    UI.AddToggle(pSet, "SkinFxOnHit",  "Skin Aura + Swing Burst VFX", "เปิดเอฟเฟกต์สกิน (ออร่า + ระเบิดตี)", "Master toggle for all client weapon aura & hit bursts", "เปิด/ปิดออร่ารอบอาวุธและเอฟเฟกต์ตอนตีทุกสกิน", 8, function() Act.SyncEquippedSkins() end)
-    UI.AddToggle(pSet, "SkinVfxTrail", "Weapon Swing Slash Trail",    "รอยฟันเรืองแสง (Slash Trail)",       "Glowing motion ribbon following weapon swings", "แสดงเส้นแสงตามจังหวะเหวี่ยงไม้หรือมีด", 9, function() Act.SyncEquippedSkins() end)
-    UI.AddToggle(pSet, "SkinVfxArcs",  "Electric / Energy Arcs",      "สายฟ้าแลบรอบไม้/มีด (Arcs)",          "Crackling energy bolts dancing around equipped weapon", "สร้างสายฟ้าพลังแลบรอบอาวุธแบบเรียลไทม์", 10)
-    UI.AddToggle(pSet, "SkinScreenFx", "Kill / Crit Screen Overlay",  "กรอบจอเอฟเฟกต์ (Screen FX)",         "Shows Y2K / Chicken screen glow on heavy crit bursts", "แสดงกรอบจอสกินเวลาตีติดคริหนัก", 11)
-    UI.AddSlider(pSet, "Scale", "UI Scale", "ขนาดหน้าต่าง (UI Scale)", 0.85, 1.2, 0.05, "x", 12, function(v) uiScaleObj.Scale = v end)
-    UI.AddToggle(pSet, "Notify", "Toast Notifications", "เปิดแจ้งเตือนมุมขวาบน", "Show glass toast alerts", "แสดงข้อความแจ้งเตือน", 13)
-    UI.AddToggle(pSet, "HideCompass", "Hide Game Compass", "ซ่อนเข็มทิศด้านบนเกม", "Hides top compass HUD", "ซ่อนเข็มทิศของเกม Saimai", 14, function(v) pcall(function() Svc.LP:SetAttribute("SaimaiShowCompass", not v) end) end)
-    UI.AddToggle(pSet, "FpsBoost", "FPS Boost", "โหมดเร่ง FPS (ลดเงา/ดีเทล)", "Reduces global shadows", "ปิดเงาช่วยให้ลื่นขึ้น", 15, function(v) pcall(function() Svc.Lighting.GlobalShadows = not v end) end)
+    UI.AddSlider(pSet, "Scale", "UI Scale", "ขนาดหน้าต่าง (UI Scale)", 0.85, 1.2, 0.05, "x", 8, function(v) uiScaleObj.Scale = v end)
+    UI.AddToggle(pSet, "Notify", "Toast Notifications", "เปิดแจ้งเตือนมุมขวาบน", "Show glass toast alerts", "แสดงข้อความแจ้งเตือน", 9)
+    UI.AddToggle(pSet, "HideCompass", "Hide Game Compass", "ซ่อนเข็มทิศด้านบนเกม", "Hides top compass HUD", "ซ่อนเข็มทิศของเกม Saimai", 10, function(v) pcall(function() Svc.LP:SetAttribute("SaimaiShowCompass", not v) end) end)
+    UI.AddToggle(pSet, "FpsBoost", "FPS Boost", "โหมดเร่ง FPS (ลดเงา/ดีเทล)", "Reduces global shadows", "ปิดเงาช่วยให้ลื่นขึ้น", 11, function(v) pcall(function() Svc.Lighting.GlobalShadows = not v end) end)
 
     UI.AddSection(pSet, "Auto Run (Locked to Saimai Town) & Config", "ออโต้รันเฉพาะแมพนี้ & บันทึกค่า", 16)
     UI.AddToggle(pSet, "AutoRun", "Auto Run (Saimai Town Only)", "ออโต้รัน (ล็อกเฉพาะ GameId 10780708770)", "Queues reload inside Saimai Town only", "รันสคริปต์ซ้ำอัตโนมัติตอนย้ายเซิร์ฟเฉพาะแมพนี้", 17, function(v)
@@ -3877,29 +3518,6 @@ local function bindCombatRemote(remote)
             end
 
             local weap = Act.GetHeldWeapon()
-            if (weap == "bat" or weap == "knife") and Cfg.SkinFxOnHit then
-                local sDef = Act.GetSkinDef(weap, iff(weap == "bat", Cfg.SkinBat, Cfg.SkinKnife))
-                if sDef then
-                    local tgt = Act.GetBestTarget(iff(weap == "bat", math.max(Cfg.BatCritHitbox + 2, 10), Cfg.KnifeRange))
-                    if tgt then
-                        task.delay(0.12, function()
-                            if tgt.hrp and tgt.hrp.Parent then
-                                Act.TriggerSkinFX(sDef, tgt.hrp.Position + Vector3.new(0, 0.8, 0), false)
-                            end
-                        end)
-                    else
-                        local ch = Svc.LP.Character
-                        local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
-                        if hrp then
-                            task.delay(0.10, function()
-                                if hrp.Parent then
-                                    Act.TriggerSkinFX(sDef, hrp.Position + hrp.CFrame.LookVector * 3.1 + Vector3.new(0, 0.7, 0), false)
-                                end
-                            end)
-                        end
-                    end
-                end
-            end
 
             if weap == "bat" and Cfg.BatNewCrit then
                 if math.random(1, 100) <= Cfg.BatCritRate then
@@ -3907,9 +3525,6 @@ local function bindCombatRemote(remote)
                     if tgt then
                         Act.FireHeadCrit(tgt.model)
                         Act.FireContact(tgt.model)
-                        if Cfg.SkinFxOnHit and tgt.hrp then
-                            Act.TriggerSkinFX(Act.GetSkinDef("bat", Cfg.SkinBat), tgt.hrp.Position + Vector3.new(0, 1.6, 0), true)
-                        end
                     end
                 end
             end
@@ -3940,9 +3555,6 @@ local function bindCombatRemote(remote)
                         Act.FireAttack(nextT.model, spin, Cfg.BatSpinBoost, false)
                         Act.FireContact(nextT.model)
                         if Cfg.BatNewCrit then Act.FireHeadCrit(nextT.model) end
-                        if Cfg.SkinFxOnHit and nextT.hrp then
-                            Act.TriggerSkinFX(Act.GetSkinDef("bat", Cfg.SkinBat), nextT.hrp.Position + Vector3.new(0, 1, 0), false)
-                        end
                     end
                 end)
             end
@@ -3991,9 +3603,6 @@ table.insert(Rt.Conns, Svc.UIS.InputBegan:Connect(function(inp, gp)
                         local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
                         if hrp and tgt.hrp and tgt.hrp.Parent and (tgt.hrp.Position - hrp.Position).Magnitude <= Cfg.BatCritHitbox + 1.5 then
                             Act.FireHeadCrit(tgt.model)
-                            if Cfg.SkinFxOnHit then
-                                Act.TriggerSkinFX(Act.GetSkinDef("bat", Cfg.SkinBat), tgt.hrp.Position + Vector3.new(0, 1.4, 0), true)
-                            end
                         end
                     end)
                 end
@@ -4015,9 +3624,6 @@ table.insert(Rt.Conns, Svc.UIS.InputBegan:Connect(function(inp, gp)
                         Act.FireAttack(tgt.model, "M180", true, true)
                         Act.FireContact(tgt.model)
                     end)
-                end
-                if Cfg.SkinFxOnHit and tgt.hrp then
-                    Act.TriggerSkinFX(Act.GetSkinDef("knife", Cfg.SkinKnife), tgt.hrp.Position + Vector3.new(0, 0.8, 0), Cfg.KnifeForceExec)
                 end
             end
         elseif weap == "fist" and Cfg.FistPunchLock then
@@ -4285,7 +3891,6 @@ function Hub.Stop()
     if Act.CleanupSkinUnlock then pcall(Act.CleanupSkinUnlock) end
     for _, c in ipairs(Rt.Conns) do pcall(function() c:Disconnect() end) end
     Rt.Conns = {}
-    for ch, _ in pairs(Rt.SkinVisuals) do Act.ClearClientSkin(ch) end
     if CombatRemote then pcall(function() CombatRemote:FireServer("autoEmoHold", { active = false }) end) end
     pcall(function() Svc.LP:SetAttribute("SaimaiInfStamina", false) end)
     pcall(function() sg:Destroy() end)
@@ -4295,5 +3900,5 @@ end
 UI.RefreshTheme()
 UI.RefreshLocale()
 selectTab("bat")
-Act.Notify("NongFinland OS v6.0 | Skin Unlock + Native 3D & HitFX Ready")
-print("[NongFinland] Saimai Town macOS Ultra v6.0 loaded | CombatRemote=" .. tostring(CombatRemote ~= nil))
+Act.Notify("NongFinland Studio OS v7.0 | Skin Unlock Ready")
+print("[NongFinland] Saimai Town Studio OS v7.0 loaded | SkinUnlock=KUY | CombatRemote=" .. tostring(CombatRemote ~= nil))
