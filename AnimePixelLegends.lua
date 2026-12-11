@@ -2770,7 +2770,7 @@ local function main()
 
     local function passRemote(name, ...)
         if Pass.Net and type(Pass.Net.Func) == "function" then
-            local ok, res = pcall(function() return Pass.Net.Func(name):InvokeServer(...) end)
+            local ok, res = pcall(function(...) return Pass.Net.Func(name):InvokeServer(...) end, ...)
             return ok, res
         end
         return invoke(name, ...)
