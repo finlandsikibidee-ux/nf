@@ -105,6 +105,10 @@ local function main()
         AutoClaim = false, AutoMissions = false, AutoTavern = false,
         AutoGuildDaily = false, AutoTokenShop = false, AutoAuctionMail = false,
         AntiAfk = true, FpsBoost = false, WalkOn = false, Walk = 24,
+        -- Gamepass unlocker (section 9.5)
+        PassAll = false, PassVip = false, PassSpeed = false, PassBag = false, PassPetBag = false,
+        PassAutoSkip = false, PassDrops = false, PassInstantCrest = false,
+        PassMaxSpeed = true, PassSkipSummon = true, PassBanner = true, PassCrestRarity = 3,
     }
 
     local function deepCopy(t)
@@ -375,6 +379,10 @@ local function main()
         return Rt.GuiGems, Rt.GuiPaid
     end
 
+    -- Forward reference: filled by the Gamepass Unlocker engine (section 9.5).
+    -- applyClock rewrites G.Clock.set, so the unlocker re-hooks itself afterwards.
+    local PassApi = nil
+
     local function applyClock()
         local C = G.Clock
         if not C then return end
@@ -393,6 +401,7 @@ local function main()
                 C.k = (tonumber(C.speed) or 1) / G.DesignSpeed
             end
         end)
+        if type(PassApi) == "table" and type(PassApi.reassert) == "function" then pcall(PassApi.reassert) end
     end
 
     -------------------------------------------------------------------------
@@ -2663,6 +2672,386 @@ local function main()
     end
 
     -------------------------------------------------------------------------
+    -- 9.5 GAMEPASS UNLOCKER ENGINE
+    -- Ported 1:1 from unlock.lua. Same technique, same hooks, same crest queue.
+    -- Only the plumbing changed: options table -> Cfg, menu -> page "gamepass".
+    -------------------------------------------------------------------------
+    local Pass = {
+        Ready = false, Active = false, Patched = false, Status = "idle",
+        Net = nil, Defs = nil, Crests = nil, UI = nil, Clock = nil,
+        ShopUI = nil, CrestsUI = nil, MoreUI = nil,
+        Catalog = nil, LastProfile = nil, Unlocked = 0,
+        UpdatingSpeed = false, CrestBusy = false, VipTag = nil,
+        Base = {}, Wrap = {}, Cache = {},
+    }
+    PassApi = Pass
+    GENV.gamepassUnlocker = Pass
+
+    local PassKey = {
+        vip = "PassVip", speed = "PassSpeed", bag = "PassBag", petbag = "PassPetBag",
+        autoskip = "PassAutoSkip", drops = "PassDrops", instantcrest = "PassInstantCrest",
+    }
+    local PassOrder = {"vip", "speed", "bag", "petbag", "autoskip", "drops", "instantcrest"}
+    local PassLabel = {
+        vip         = L("VIP Pass", "พาส VIP"),
+        speed       = L("Max Speed Pass", "พาสความเร็วสูงสุด"),
+        bag         = L("Extra Bag Pass", "พาสกระเป๋าเพิ่ม"),
+        petbag      = L("Pet Bag Pass", "พาสกระเป๋าสัตว์เลี้ยง"),
+        autoskip    = L("Auto Skip Pass", "พาสข้ามอัตโนมัติ"),
+        drops       = L("Double Drops Pass", "พาสดรอปคูณสอง"),
+        instantcrest = L("Instant Crest Pass", "พาสเครสต์ทันที"),
+    }
+    local PassFallback = {
+        {key = "vip", id = 2075926651}, {key = "speed", id = 2075380687}, {key = "bag", id = 2075980738},
+        {key = "petbag", id = 2075542770}, {key = "autoskip", id = 2074504677}, {key = "drops", id = 2094393419},
+        {key = "instantcrest", id = 2100116130},
+    }
+
+    local function passOn(passKey)
+        if not Pass.Active or type(passKey) ~= "string" then return false end
+        if Cfg.PassAll then return true end
+        local ck = PassKey[passKey]
+        return ck ~= nil and Cfg[ck] == true
+    end
+
+    -- Original identity dance: client modules are only happy on identity 2.
+    local function runAsClient(cb, ...)
+        if type(cb) ~= "function" then return false, "invalid callback" end
+        local hasGet = type(getthreadidentity) == "function"
+        local hasSet = type(setthreadidentity) == "function"
+        local prev = hasGet and select(2, pcall(getthreadidentity)) or 8
+        if type(prev) ~= "number" then prev = 8 end
+        if hasSet and prev ~= 2 then pcall(setthreadidentity, 2) end
+        local ok, a, b, c = pcall(cb, ...)
+        if hasSet and prev ~= 2 then pcall(setthreadidentity, prev) end
+        return ok, a, b, c
+    end
+
+    local function passProfile()
+        if Pass.UI and type(Pass.UI.data) == "function" then
+            local ok, p = pcall(Pass.UI.data)
+            if ok and type(p) == "table" then return p end
+        end
+        return data()
+    end
+
+    local function passResolve()
+        if Pass.Ready then return true end
+        local rs = Svc.RS
+        local shared = rs:FindFirstChild("Shared")
+        local client = rs:FindFirstChild("Client")
+        if not shared then pcall(function() shared = rs:WaitForChild("Shared", 10) end) end
+        if not client then pcall(function() client = rs:WaitForChild("Client", 10) end) end
+        if not (shared and client) then Pass.Status = "Shared / Client folder not found" return false end
+
+        Pass.Net = req(shared, "Net")
+        Pass.Defs = req(shared, "Defs")
+        Pass.Crests = req(shared, "Crests")
+        Pass.UI = req(client, "UI")
+        Pass.Clock = req(client, "Clock")
+        Pass.ShopUI = req(client, "ShopUI")
+        Pass.CrestsUI = req(client, "CrestsUI")
+        Pass.MoreUI = req(client, "MoreUI")
+
+        if not (Pass.Net and Pass.Defs and Pass.UI and Pass.Clock) then
+            Pass.Status = "game modules not ready"
+            return false
+        end
+
+        Pass.Catalog = (type(Pass.Defs.GamePasses) == "table" and #Pass.Defs.GamePasses > 0) and Pass.Defs.GamePasses or PassFallback
+        if Pass.VipTag == nil then
+            local ok, v = pcall(function() return LP:GetAttribute("VIP") end)
+            Pass.VipTag = (ok and v == true)
+        end
+        Pass.Status = "linked"
+        Pass.Ready = true
+        return true
+    end
+
+    local function passRemote(name, ...)
+        if Pass.Net and type(Pass.Net.Func) == "function" then
+            local ok, res = pcall(function() return Pass.Net.Func(name):InvokeServer(...) end)
+            return ok, res
+        end
+        return invoke(name, ...)
+    end
+
+    local function isPlayerProfile(profile)
+        if type(profile) ~= "table" then return false end
+        if profile == Pass.LastProfile then return true end
+        local cur = passProfile()
+        if cur and profile == cur then return true end
+        return rawget(profile, "passes") ~= nil and rawget(profile, "gems") ~= nil
+    end
+
+    local function syncPassProfile(profile)
+        if type(profile) ~= "table" then return 0 end
+        local cache = Pass.Cache
+
+        if cache.ownedPasses == nil or profile ~= Pass.LastProfile then
+            cache.ownedPasses = type(profile.passOwn) == "table" and table.clone(profile.passOwn) or {}
+            cache.passIds = type(profile.passes) == "table" and table.clone(profile.passes) or {}
+            Pass.LastProfile = profile
+        end
+
+        local ownedMap = cache.ownedPasses or {}
+        local passList = cache.passIds or {}
+
+        if type(profile.passOwn) ~= "table" then profile.passOwn = {} end
+        for key, owned in pairs(ownedMap) do profile.passOwn[key] = owned end
+
+        local rebuiltIds, seenIds = {}, {}
+        for _, rawId in ipairs(passList) do
+            local numericId = tonumber(rawId)
+            if numericId and not seenIds[numericId] then
+                seenIds[numericId] = true
+                table.insert(rebuiltIds, numericId)
+            end
+        end
+
+        local unlockedCount = 0
+        for _, entry in ipairs(Pass.Catalog or {}) do
+            local enabled = passOn(entry.key)
+            if enabled then
+                profile.passOwn[entry.key] = true
+                if entry.id and entry.id ~= 0 and not seenIds[entry.id] then
+                    seenIds[entry.id] = true
+                    table.insert(rebuiltIds, entry.id)
+                end
+            end
+            if enabled or ownedMap[entry.key] == true then unlockedCount += 1 end
+        end
+        profile.passes = rebuiltIds
+
+        if passOn("autoskip") and Cfg.PassSkipSummon then
+            profile.opts = type(profile.opts) == "table" and profile.opts or {}
+            profile.opts.skipSummon = true
+            profile.opts.hideSummon = true
+        end
+        if passOn("speed") and Cfg.PassMaxSpeed then
+            profile.speed = Pass.Defs.Speeds or 3
+        end
+
+        pcall(function() LP:SetAttribute("VIP", passOn("vip") or (Pass.VipTag == true)) end)
+        return unlockedCount
+    end
+
+    local function passToast(msg)
+        if Pass.UI and type(Pass.UI.toast) == "function" then pcall(runAsClient, Pass.UI.toast, msg) end
+        pcall(notify, L("Gamepass", "เกมพาส"), msg, "warn")
+    end
+
+    local function passCrestQueue(fighterKey, totalRolls, targetRarity)
+        if Pass.CrestBusy then return end
+        Pass.CrestBusy = true
+
+        task.spawn(function()
+            local profile = passProfile()
+            if type(profile) ~= "table" then Pass.CrestBusy = false return end
+
+            if profile.crestPending then
+                Pass.CrestBusy = false
+                passToast("RESOLVE PENDING CREST FIRST")
+                if Pass.CrestsUI and Pass.CrestsUI.WatchPending then runAsClient(Pass.CrestsUI.WatchPending) end
+                return
+            end
+
+            local bulkOk, bulkResult = passRemote("Crest", "bulk", {fighterKey, totalRolls})
+            if bulkOk and type(bulkResult) == "table" and bulkResult.ok then
+                Pass.CrestBusy = false
+                if Pass.Base.onData then runAsClient(Pass.Base.onData, profile) end
+                return
+            end
+
+            for _ = 1, totalRolls do
+                if not Pass.Active then break end
+                local rollOk, response = passRemote("Crest", "auto", {fighterKey, targetRarity})
+                if not rollOk or type(response) ~= "table" or not response.ok then break end
+                local result = response.res
+                if type(result) == "table" then
+                    if result.hit then
+                        if result.pending and not (type(profile.crests) == "table" and profile.crests[fighterKey]) then
+                            passRemote("Crest", "replace")
+                        end
+                        break
+                    end
+                    if result.out then break end
+                end
+                task.wait(0.03)
+            end
+
+            Pass.CrestBusy = false
+            local freshProfile = passProfile()
+            if type(freshProfile) == "table" and Pass.Base.onData then
+                local offlineReward = freshProfile.offline
+                freshProfile.offline = nil
+                runAsClient(Pass.Base.onData, freshProfile)
+                freshProfile.offline = offlineReward
+            end
+        end)
+    end
+
+    -- Installs the four hooks. Base funcs are re-captured every time, so the hub's
+    -- own Overdrive clock patch can never fight with the unlocker's speed patch.
+    local function passInstall()
+        if not Pass.Ready then return end
+        local B, W = Pass.Base, Pass.Wrap
+        local Defs, UI_, Clock_, CrestsUI_ = Pass.Defs, Pass.UI, Pass.Clock, Pass.CrestsUI
+
+        if Clock_ and type(Clock_.set) == "function" and Clock_.set ~= W.set then
+            B.set = Clock_.set
+            W.set = function(v, ...)
+                if Pass.Active and not Pass.UpdatingSpeed and passOn("speed") and Cfg.PassMaxSpeed then
+                    v = Pass.Defs.Speeds or 3
+                end
+                return B.set(v, ...)
+            end
+            Clock_.set = W.set
+        end
+
+        if UI_ and type(UI_.ShowSpeed) == "function" and UI_.ShowSpeed ~= W.showSpeed then
+            B.showSpeed = UI_.ShowSpeed
+            W.showSpeed = function(v, ...)
+                if Pass.Active and not Pass.UpdatingSpeed and passOn("speed") and Cfg.PassMaxSpeed then
+                    v = Pass.Defs.Speeds or 3
+                end
+                return B.showSpeed(v, ...)
+            end
+            UI_.ShowSpeed = W.showSpeed
+        end
+
+        if Defs and type(Defs.HasPass) == "function" and Defs.HasPass ~= W.hasPass then
+            B.hasPass = Defs.HasPass
+            W.hasPass = function(profile, passKey)
+                if passOn(passKey) and isPlayerProfile(profile) then return true end
+                return B.hasPass(profile, passKey)
+            end
+            Defs.HasPass = W.hasPass
+        end
+
+        if UI_ and type(UI_.OnData) == "function" and UI_.OnData ~= W.onData then
+            B.onData = UI_.OnData
+            W.onData = function(profile, ...)
+                if Pass.Active and type(profile) == "table" then syncPassProfile(profile) end
+                local ok, a, b = runAsClient(B.onData, profile, ...)
+                if not ok then warn("[NF APL Pass] UI.OnData: " .. tostring(a)) end
+                if Pass.Active and passOn("speed") and Cfg.PassMaxSpeed then
+                    Pass.UpdatingSpeed = true
+                    if B.set then runAsClient(B.set, Pass.Defs.Speeds or 3) end
+                    if B.showSpeed then runAsClient(B.showSpeed, Pass.Defs.Speeds or 3) end
+                    Pass.UpdatingSpeed = false
+                end
+                return a, b
+            end
+            UI_.OnData = W.onData
+        end
+
+        if CrestsUI_ and type(CrestsUI_.Instant) == "function" and CrestsUI_.Instant ~= W.instant then
+            B.instant = CrestsUI_.Instant
+            W.instant = function(fighterKey, rollAmount)
+                local realOwned = Pass.Cache.ownedPasses or {}
+                if not Pass.Active or realOwned.instantcrest == true or not passOn("instantcrest") then
+                    return B.instant(fighterKey, rollAmount)
+                end
+                local bulkMax = tonumber(Pass.Crests and Pass.Crests.BulkMax) or 10000
+                local count = math.clamp(math.floor(tonumber(rollAmount) or 0), 1, bulkMax)
+                local profile = passProfile()
+                local tokenCount = (type(profile) == "table" and tonumber(profile.crestTokens)) or 0
+                local tokenCost = count * (tonumber(Pass.Crests and Pass.Crests.RollCost) or 1)
+                if tokenCount < tokenCost then
+                    passToast("NOT ENOUGH CREST TOKENS")
+                    return
+                end
+                passCrestQueue(fighterKey, count, tonumber(Cfg.PassCrestRarity) or 3)
+            end
+            CrestsUI_.Instant = W.instant
+        end
+
+        Pass.Patched = true
+    end
+
+    local function passRefreshUi()
+        local profile = passProfile()
+        if type(profile) ~= "table" then return end
+        Pass.Unlocked = syncPassProfile(profile)
+        local offlineReward = profile.offline
+        profile.offline = nil
+        if Pass.Base.onData then runAsClient(Pass.Base.onData, profile) end
+        profile.offline = offlineReward
+        if Pass.ShopUI and Pass.ShopUI.Refresh then runAsClient(Pass.ShopUI.Refresh) end
+        if Pass.UI and Pass.UI.RefreshAutoSkip then runAsClient(Pass.UI.RefreshAutoSkip) end
+        if Pass.CrestsUI and Pass.CrestsUI.OnData then runAsClient(Pass.CrestsUI.OnData, profile) end
+        if Pass.MoreUI and Pass.MoreUI.OnData then runAsClient(Pass.MoreUI.OnData, profile) end
+    end
+
+    local function passRestore()
+        local profile = passProfile()
+        if type(profile) ~= "table" then return end
+        if type(Pass.Cache.ownedPasses) == "table" then profile.passOwn = table.clone(Pass.Cache.ownedPasses) end
+        if type(Pass.Cache.passIds) == "table" then profile.passes = table.clone(Pass.Cache.passIds) end
+        local offlineReward = profile.offline
+        profile.offline = nil
+        if Pass.Base.onData then runAsClient(Pass.Base.onData, profile) end
+        profile.offline = offlineReward
+        pcall(function() LP:SetAttribute("VIP", Pass.VipTag == true) end)
+    end
+
+    function Pass.sync()
+        if not passResolve() then
+            pcall(notify, L("Gamepass", "เกมพาส"), Pass.Status, "err")
+            return false
+        end
+        local any = Cfg.PassAll == true
+        if not any then
+            for _, k in ipairs(PassOrder) do
+                if Cfg[PassKey[k]] == true then any = true break end
+            end
+        end
+        local wasActive = Pass.Active
+        Pass.Active = any
+        passInstall()
+        if any then
+            passRefreshUi()
+            if not wasActive and Cfg.PassBanner and Pass.UI and Pass.UI.PassBought then
+                runAsClient(Pass.UI.PassBought, {key = "all", name = "ALL GAMEPASSES"})
+            end
+        else
+            passRestore()
+        end
+        return true
+    end
+    Pass.apply = Pass.sync
+
+    function Pass.reassert()
+        if Pass.Active and Pass.Ready then passInstall() end
+    end
+
+    function Pass.disable()
+        Pass.Active = false
+        Pass.CrestBusy = false
+        if Pass.Ready then
+            local B, W = Pass.Base, Pass.Wrap
+            if Pass.Clock and W.set and Pass.Clock.set == W.set then Pass.Clock.set = B.set end
+            if Pass.UI and W.showSpeed and Pass.UI.ShowSpeed == W.showSpeed then Pass.UI.ShowSpeed = B.showSpeed end
+            if Pass.Defs and W.hasPass and Pass.Defs.HasPass == W.hasPass then Pass.Defs.HasPass = B.hasPass end
+            if Pass.UI and W.onData and Pass.UI.OnData == W.onData then Pass.UI.OnData = B.onData end
+            if Pass.CrestsUI and W.instant and Pass.CrestsUI.Instant == W.instant then Pass.CrestsUI.Instant = B.instant end
+            passRestore()
+        end
+        Pass.Patched = false
+        Pass.Status = "disabled"
+    end
+    Pass.reset = Pass.disable
+
+    function Pass.info()
+        return {
+            ready = Pass.Ready, active = Pass.Active, patched = Pass.Patched,
+            unlocked = Pass.Unlocked, status = Pass.Status,
+            catalog = Pass.Catalog and #Pass.Catalog or 0,
+        }
+    end
+
+    -------------------------------------------------------------------------
     -- 10. MODULAR PAGE BUILDERS (CELESTIAL HERO + LIVE BANNER DECK)
     -------------------------------------------------------------------------
     local function safePage(name, fn)
@@ -3115,6 +3504,67 @@ local function main()
         local ai = W.Card(P.c2, L("BALANCE", "ยอดเงิน"))
         W.Info(ai, P, L("Gems", "เพชร"), function() local d = data() return d and fmt(d.gems) or (readGuiGems() or "--") end)
         W.Info(ai, P, L("Paid gems", "เพชรพิเศษ"), function() local d = data() return d and fmt(d.paidGems or 0) or "--" end)
+    end)
+
+    section(L("UNLOCK", "ปลดล็อค"))
+
+    safePage("Gamepass", function()
+        local P = newPage("gamepass", "gems", L("Gamepass Unlock", "ปลดล็อคเกมพาส"),
+            L("Hooks the game's own pass checks so every paid pass behaves as owned.", "แฮกตัวเช็คพาสของเกมเอง ให้พาสที่ต้องจ่ายทำงานเหมือนซื้อแล้ว"),
+            function() return Pass.Active and L("UNLOCKED", "ปลดล็อคแล้ว") or L("OFF", "ปิดอยู่") end)
+
+        local gp = W.Card(P.c1, L("GAMEPASS UNLOCKER", "ปลดล็อคเกมพาส"))
+        W.Hint(gp, L("Hooks Defs.HasPass, UI.OnData, Clock.set and UI.ShowSpeed inside the game modules. Pick what you want, then Apply.",
+            "แฮกฟังก์ชัน HasPass / OnData / Clock.set / ShowSpeed ในโมดูลของเกม เลือกอันที่ต้องการแล้วกดใช้งาน"))
+        W.Toggle(gp, P, L("Unlock ALL Gamepasses", "ปลดล็อคทุกพาส"), "PassAll", function() Pass.sync() end,
+            L("Overrides every switch below", "แทนที่สวิตช์ด้านล่างทั้งหมด"))
+        for _, k in ipairs(PassOrder) do
+            W.Toggle(gp, P, PassLabel[k], PassKey[k], function() Pass.sync() end)
+        end
+        W.Buttons(gp, P, {
+            {L("Apply Now", "ใช้งานตอนนี้"), function()
+                if Pass.sync() then
+                    notify(L("Gamepass", "เกมพาส"), L("Gamepass unlock applied", "ปลดล็อคเกมพาสแล้ว"), "ok")
+                end
+            end, "primary"},
+            {L("Remove / Restore", "ปิด / คืนค่าเดิม"), function()
+                Pass.disable()
+                notify(L("Gamepass", "เกมพาส"), L("Original passes restored", "คืนค่าพาสเดิมแล้ว"), "warn")
+            end, "danger"},
+        })
+
+        local ex = W.Card(P.c2, L("EXTRAS & STATUS", "ตัวเลือกเสริม & สถานะ"))
+        W.Toggle(ex, P, L("Force Max Speed", "บังคับความเร็วสูงสุด"), "PassMaxSpeed", function() Pass.sync() end,
+            L("Pushes the speed pass value into the client clock", "ใส่ค่าความเร็วของพาสลงนาฬิกาไคลเอนต์"))
+        W.Toggle(ex, P, L("Skip Summon Animations", "ข้ามแอนิเมชันสุ่ม"), "PassSkipSummon", function() Pass.sync() end,
+            L("Sets skipSummon + hideSummon on the profile", "เปิด skipSummon / hideSummon ในโปรไฟล์"))
+        W.Toggle(ex, P, L("Show Unlock Banner", "แสดงแบนเนอร์ปลดล็อค"), "PassBanner",
+            nil, L("Plays the in-game pass banner once when it activates", "เล่นแบนเนอร์พาสในเกมหนึ่งครั้งตอนเปิดใช้"))
+        W.Dropdown(ex, P, L("Instant Crest Rarity", "ระดับเครสต์ทันที"), "PassCrestRarity", {
+            {L("Epic+", "เอพิก+"), 2}, {L("Legendary+", "เลเจนดารี+"), 3}, {L("Mythic+", "มิธิก+"), 4}, {L("Secret", "ซีเคร็ต"), 5},
+        })
+        W.Info(ex, P, L("Engine", "สถานะเอนจิน"), function()
+            if not Pass.Ready then return Pass.Status end
+            if not Pass.Active then return L("STANDBY", "พักอยู่") end
+            return Pass.Patched and L("ACTIVE", "ทำงานอยู่") or L("UNPATCHED", "ยังไม่ติด hook")
+        end)
+        W.Info(ex, P, L("Passes detected", "จำนวนพาสที่เจอ"), function() return tostring(Pass.Catalog and #Pass.Catalog or 0) end)
+        W.Info(ex, P, L("Unlocked count", "จำนวนที่ปลดล็อค"), function() return tostring(Pass.Unlocked or 0) end)
+        W.Info(ex, P, L("Thread identity", "สิทธิ์เธรด"), function()
+            if type(getthreadidentity) == "function" then
+                local ok, id = pcall(getthreadidentity)
+                return ok and tostring(id) or "?"
+            end
+            return L("not supported", "ไม่รองรับ")
+        end)
+        W.Button(ex, P, L("Re-hook Game Modules", "ติด hook ใหม่"), function()
+            Pass.disable()
+            Pass.Ready = false
+            Pass.Catalog = nil
+            if Pass.sync() then
+                notify(L("Gamepass", "เกมพาส"), L("Hooks re-installed", "ติด hook ใหม่แล้ว"), "ok")
+            end
+        end)
     end)
 
     section(L("SYSTEM", "ระบบ"))
@@ -3879,6 +4329,18 @@ local function main()
         pcall(function() Svc.VU:CaptureController() Svc.VU:ClickButton2(Vector2.new()) end)
     end))
 
+    -- Re-apply a saved gamepass selection once the game is fully loaded.
+    task.delay(3, function()
+        if not Env.Alive then return end
+        local any = Cfg.PassAll == true
+        if not any then
+            for _, k in ipairs(PassOrder) do
+                if Cfg[PassKey[k]] == true then any = true break end
+            end
+        end
+        if any then pcall(Pass.sync) end
+    end)
+
     GENV.NF_APL = {
         Cleanup = function()
             if not Env.Alive then return end
@@ -3886,6 +4348,7 @@ local function main()
             Env.Alive = false
             Cfg.Overdrive = false
             applyClock()
+            if type(PassApi) == "table" and type(PassApi.disable) == "function" then pcall(PassApi.disable) end
             if Cfg.WalkOn then
                 local h = LP.Character and LP.Character:FindFirstChildOfClass("Humanoid")
                 if h then pcall(function() h.WalkSpeed = 16 end) end
